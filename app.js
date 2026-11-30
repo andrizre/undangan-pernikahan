@@ -46,6 +46,20 @@ function api(params, opts) {
   });
 }
 
+// ---- POST (untuk upload base64) ----
+// Apps Script tidak mengirim header CORS, jadi respons tidak bisa dibaca
+// (mode 'no-cors' → opaque). Promise resolve berarti request terkirim &
+// server selesai memproses; keberhasilan server diverifikasi dengan
+// memanggil ulang aksi baca (photos / invitation) sesudahnya.
+function apiPost(obj) {
+  return fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify(obj),
+  }).then(function () { return { ok: true }; });
+}
+
 // ---- sesi demo (localStorage) ----
 function getSession() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { return null; }

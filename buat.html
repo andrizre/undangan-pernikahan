@@ -13,14 +13,15 @@
 </div></nav>
 <main class="container" style="padding-top:32px;padding-bottom:64px;">
   <h1 style="font-size:28px;margin:0 0 6px;" id="judulForm">Buat Undangan Pernikahan</h1>
-  <p style="color:#6b7280;margin:0 0 20px;">Empat langkah singkat — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
+  <p style="color:#6b7280;margin:0 0 20px;">Lima langkah singkat — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
   <div class="notice" id="notice" style="display:none;"></div>
   <div id="step-form" style="display:none;">
     <div class="stepper" id="stepper">
       <div class="st on" data-n="1" data-label="Mempelai">Mempelai</div>
       <div class="st" data-n="2" data-label="Acara">Acara</div>
       <div class="st" data-n="3" data-label="Tema">Tema</div>
-      <div class="st" data-n="4" data-label="Tinjau">Tinjau</div>
+      <div class="st" data-n="4" data-label="Foto &amp; Musik">Foto &amp; Musik</div>
+      <div class="st" data-n="5" data-label="Tinjau">Tinjau</div>
     </div>
     <div class="editor">
       <form class="card" id="form">
@@ -61,14 +62,33 @@
           <h3 style="margin-top:0;">Pilih tema undanganmu</h3>
           <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Ketuk salah satu — pratinjau di kanan langsung berubah.</p>
           <div class="theme-pick-big" id="temaPick"></div>
-          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="2">← Kembali</button><button class="btn btn-rose" type="button" data-next="4">Lanjut: Tinjau →</button></div>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="2">← Kembali</button><button class="btn btn-rose" type="button" data-next="4">Lanjut: Foto &amp; Musik →</button></div>
         </div>
-        <!-- Langkah 4: Tinjau -->
+        <!-- Langkah 4: Foto & Musik -->
         <div class="wizard-step" data-step="4">
+          <h3 style="margin-top:0;">Foto &amp; Musik (opsional)</h3>
+          <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Foto tampil di galeri undangan, musik diputar saat tamu membuka undangan. Boleh dikosongkan.</p>
+          <h4 style="margin:0 0 8px;">📷 Galeri Foto</h4>
+          <p style="color:#6b7280;font-size:13px;margin:0 0 10px;">Maks 6 foto, otomatis dikompres di browser (maks 1280px, JPEG).</p>
+          <div class="upload-grid" id="fotoGrid"></div>
+          <label class="btn btn-ghost" for="inputFoto" style="cursor:pointer;">+ Tambah Foto</label>
+          <input type="file" id="inputFoto" accept="image/*" multiple style="display:none;">
+          <p class="hint" id="fotoHint" style="font-size:12px;color:#6b7280;"></p>
+          <h4 style="margin:16px 0 8px;">🎵 Musik Latar</h4>
+          <p style="color:#6b7280;font-size:13px;margin:0 0 10px;">Musik diputar saat tamu membuka undangan.</p>
+          <div id="musikBox"></div>
+          <label class="btn btn-ghost" for="inputMusik" style="cursor:pointer;">+ Pilih Musik (MP3)</label>
+          <input type="file" id="inputMusik" accept="audio/*" style="display:none;">
+          <p class="hint" id="musikHint" style="font-size:12px;color:#6b7280;">Foto &amp; musik diunggah saat undangan diterbitkan. Jika kamu diarahkan ke pembayaran (demo) sebelum menerbitkan, foto &amp; musik perlu dipilih ulang setelah kembali.</p>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="3">← Kembali</button><button class="btn btn-rose" type="button" data-next="5">Lanjut: Tinjau →</button></div>
+          <div class="status" id="mediaStatus"></div>
+        </div>
+        <!-- Langkah 5: Tinjau -->
+        <div class="wizard-step" data-step="5">
           <h3 style="margin-top:0;">Tinjau sebelum diterbitkan</h3>
           <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Pastikan semuanya benar — undangan langsung tayang begitu dibuat.</p>
           <div class="review-box" id="reviewBox"></div>
-          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="3">← Kembali</button><button class="btn btn-rose" type="submit" id="btnBuat">✨ Terbitkan Undangan</button></div>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="4">← Kembali</button><button class="btn btn-rose" type="submit" id="btnBuat">✨ Terbitkan Undangan</button></div>
           <div class="status" id="status"></div>
         </div>
       </form>
@@ -110,6 +130,12 @@
   var paketAktif = null;
   var undanganSaya = [];
   var langkah = 1;
+  // ---- Batch B: media (foto & musik) ----
+  var fotoSudahAda = [];   // [{fileId, url, nama}] dari server (mode edit)
+  var fotoPending = [];    // [{nama, mime, data, thumb}] base64 terkompres (mode baru, hanya di memori)
+  var musikAktif = null;   // {nama, url} dari server (mode edit)
+  var musikPending = null; // {nama, mime, data} (mode baru, hanya di memori)
+  var musikUrlAktif = "";
   var notice = document.getElementById("notice");
   var q = new URLSearchParams(location.search);
   var temaDariUrl = q.get("tema");
@@ -147,7 +173,7 @@
         if (d[id] != null) document.getElementById(id).value = d[id];
       });
       if (d.tema && temaList[d.tema]) temaDipilih = d.tema;
-      if (d.langkah && d.langkah >= 1 && d.langkah <= 4) langkah = d.langkah;
+      if (d.langkah && d.langkah >= 1 && d.langkah <= 5) langkah = d.langkah;
       return true;
     } catch (e) { return false; }
   }
@@ -189,11 +215,15 @@
         if (el && inv[id] != null) el.value = inv[id];
       });
       if (inv.tema) temaDipilih = inv.tema;
+      musikUrlAktif = inv.musikUrl || "";
+      muatMedia();
     }
     drafDipulihkan = pulihkanDraf();
     if (temaDariUrl && temaList[temaDariUrl]) temaDipilih = temaDariUrl;
     renderTema();
     document.getElementById("step-form").style.display = "block";
+    renderFoto();
+    renderMusik();
     perbaruiPreview();
     if (drafDipulihkan && langkah > 1) tampilLangkah(langkah);
     if (drafDipulihkan && paketAktif) {
@@ -258,7 +288,7 @@
     var orn = temaDipilih === "rustic" ? "🌿" : (temaDipilih === "modern" ? "—" : "❦");
     box.querySelector(".mi-orn").textContent = orn;
     simpanDraf();
-    if (langkah === 4) isiReview();
+    if (langkah === 5) isiReview();
   }
   ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita", "bank", "rekening", "atasNama", "qrisUrl"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", perbaruiPreview);
@@ -273,7 +303,9 @@
       "<dt>Alamat</dt><dd>" + esc(document.getElementById("alamat").value.trim() || "—") + "</dd>" +
       "<dt>Tema</dt><dd>" + esc(t.nama) + "</dd>" +
       "<dt>Cerita</dt><dd>" + esc(document.getElementById("cerita").value.trim() || "—") + "</dd>" +
-      "<dt>Amplop Digital</dt><dd>" + esc(amplopReview()) + "</dd></dl>";
+      "<dt>Amplop Digital</dt><dd>" + esc(amplopReview()) + "</dd>" +
+      "<dt>Foto</dt><dd>" + esc((fotoSudahAda.length + fotoPending.length) + " foto") + "</dd>" +
+      "<dt>Musik</dt><dd>" + esc(musikAktif ? musikAktif.nama : (musikPending ? musikPending.nama : "—")) + "</dd></dl>";
   }
   function amplopReview() {
     var bank = document.getElementById("bank").value;
@@ -282,6 +314,154 @@
     if (!bank || !rek) return "—";
     return bank + " " + rek + (an ? " a.n. " + an : "");
   }
+
+  // ---- Batch B: foto & musik ----
+  function setMediaStatus(t) { var el = document.getElementById("mediaStatus"); if (el) el.textContent = t; }
+  function uploadMedia(invId, jenis, item) {
+    return apiPost({ action: "upload", email: s.email, id: invId, jenis: jenis, nama: item.nama, mime: item.mime, data: item.data });
+  }
+  function kompresFoto(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var max = 1280;
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var sc = Math.min(1, max / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+        var cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        cv.getContext("2d").drawImage(img, 0, 0, cw, ch);
+        cv.toBlob(function (b) {
+          if (!b) return reject(new Error("Gagal mengompres foto."));
+          var r = new FileReader();
+          r.onload = function () {
+            var b64 = String(r.result).split(",")[1] || "";
+            resolve({ nama: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", data: b64, thumb: "data:image/jpeg;base64," + b64 });
+          };
+          r.onerror = function () { reject(new Error("Gagal membaca foto.")); };
+          r.readAsDataURL(b);
+        }, "image/jpeg", 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("File bukan gambar yang bisa dibaca.")); };
+      img.src = url;
+    });
+  }
+  function bacaMusik(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.size > 10 * 1024 * 1024) return reject(new Error("Ukuran musik maksimal 10 MB."));
+      var r = new FileReader();
+      r.onload = function () {
+        resolve({ nama: file.name, mime: file.type || "audio/mpeg", data: String(r.result).split(",")[1] || "" });
+      };
+      r.onerror = function () { reject(new Error("Gagal membaca file musik.")); };
+      r.readAsDataURL(file);
+    });
+  }
+  function renderFoto() {
+    var grid = document.getElementById("fotoGrid");
+    if (!grid) return;
+    var html = "";
+    fotoSudahAda.forEach(function (f) {
+      html += '<div class="upload-thumb"><img src="' + esc(f.url) + '" alt="' + esc(f.nama || "Foto") + '"><span class="up-nama">' + esc(f.nama || "") + '</span><button type="button" class="up-hapus" data-fileid="' + esc(f.fileId) + '" aria-label="Hapus foto">✕</button></div>';
+    });
+    fotoPending.forEach(function (f, i) {
+      html += '<div class="upload-thumb"><img src="' + f.thumb + '" alt="' + esc(f.nama) + '"><span class="up-nama">' + esc(f.nama) + '</span><button type="button" class="up-hapus" data-pending="' + i + '" aria-label="Hapus foto">✕</button></div>';
+    });
+    grid.innerHTML = html;
+    var total = fotoSudahAda.length + fotoPending.length;
+    var hint = document.getElementById("fotoHint");
+    if (hint) hint.textContent = total ? total + " dari 6 foto dipilih." + (editId ? "" : " Foto & musik diunggah saat undangan diterbitkan.") : (editId ? "Belum ada foto." : "");
+    grid.querySelectorAll(".up-hapus").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var fid = b.getAttribute("data-fileid");
+        var pi = b.getAttribute("data-pending");
+        if (fid) {
+          b.disabled = true;
+          api({ action: "hapusFoto", email: s.email, id: editId, fileId: fid })
+            .then(function () { muatMedia(); })
+            .catch(function (e) { setMediaStatus("Gagal menghapus foto: " + e.message); });
+        } else if (pi != null) {
+          fotoPending.splice(Number(pi), 1);
+          renderFoto();
+        }
+      });
+    });
+  }
+  function renderMusik() {
+    var box = document.getElementById("musikBox");
+    if (!box) return;
+    var cur = musikAktif || musikPending;
+    if (!cur) { box.innerHTML = '<p style="font-size:14px;color:#6b7280;margin:0 0 12px;">Belum ada musik latar.</p>'; return; }
+    box.innerHTML = '<div class="musik-aktif">🎵 <b>' + esc(cur.nama || "Musik latar") + '</b><button type="button" class="btn btn-ghost" id="btnHapusMusik" style="padding:8px 14px;">Hapus musik</button></div>';
+    document.getElementById("btnHapusMusik").addEventListener("click", function () {
+      if (musikAktif && editId) {
+        api({ action: "hapusMusik", email: s.email, id: editId })
+          .then(function () { musikAktif = null; musikUrlAktif = ""; renderMusik(); })
+          .catch(function (e) { setMediaStatus("Gagal menghapus musik: " + e.message); });
+      } else {
+        musikPending = null;
+        renderMusik();
+      }
+    });
+  }
+  function muatMedia() {
+    if (!editId) return;
+    api({ action: "photos", id: editId }).then(function (d) { fotoSudahAda = d.photos || []; renderFoto(); }).catch(function () {});
+    musikAktif = musikUrlAktif ? { nama: "Musik latar aktif", url: musikUrlAktif } : null;
+    renderMusik();
+  }
+  document.getElementById("inputFoto").addEventListener("change", function (ev) {
+    var files = Array.prototype.slice.call(ev.target.files || []);
+    ev.target.value = "";
+    if (!files.length) return;
+    var sisa = 6 - fotoSudahAda.length - fotoPending.length;
+    if (sisa <= 0) { setMediaStatus("Maksimal 6 foto per undangan."); return; }
+    var ambil = files.slice(0, sisa);
+    if (ambil.length < files.length) setMediaStatus("Hanya " + ambil.length + " foto pertama yang diambil (maks 6).");
+    else setMediaStatus("Mengompres foto…");
+    Promise.all(ambil.map(function (f) { return kompresFoto(f).catch(function (e) { return { err: e }; }); })).then(function (hasil) {
+      var gagal = 0;
+      var siap = [];
+      hasil.forEach(function (h) { if (h.err) gagal++; else siap.push(h); });
+      if (editId) {
+        if (!siap.length) { setMediaStatus(gagal ? "Gagal mengompres " + gagal + " foto." : ""); return; }
+        setMediaStatus("Mengunggah " + siap.length + " foto…");
+        var rantai = Promise.resolve();
+        siap.forEach(function (item) { rantai = rantai.then(function () { return uploadMedia(editId, "foto", item); }); });
+        rantai.then(function () { setMediaStatus("Foto berhasil diunggah."); muatMedia(); })
+          .catch(function (e) { setMediaStatus("Gagal mengunggah foto: " + e.message); muatMedia(); });
+      } else {
+        fotoPending = fotoPending.concat(siap);
+        setMediaStatus(gagal ? gagal + " foto gagal dikompres." : "");
+        renderFoto();
+      }
+    });
+  });
+  document.getElementById("inputMusik").addEventListener("change", function (ev) {
+    var f = (ev.target.files || [])[0];
+    ev.target.value = "";
+    if (!f) return;
+    setMediaStatus("Membaca file musik…");
+    bacaMusik(f).then(function (item) {
+      if (editId) {
+        setMediaStatus("Mengunggah musik…");
+        uploadMedia(editId, "musik", item).then(function () {
+          return api({ action: "invitation", id: editSlug });
+        }).then(function (d) {
+          musikUrlAktif = (d.invitation && d.invitation.musikUrl) || "";
+          musikAktif = { nama: item.nama, url: musikUrlAktif };
+          setMediaStatus("Musik berhasil diunggah.");
+          renderMusik();
+        }).catch(function (e) { setMediaStatus("Gagal mengunggah musik: " + e.message); });
+      } else {
+        musikPending = item;
+        setMediaStatus("");
+        renderMusik();
+      }
+    }).catch(function (e) { setMediaStatus("Gagal: " + e.message); });
+  });
 
   function cekKuota() {
     var btn = document.getElementById("btnBuat");
@@ -307,7 +487,8 @@
       el.classList.toggle("done", m < n);
     });
     notice.style.display = "none";
-    if (n === 4) {
+    if (n === 4) { renderFoto(); renderMusik(); }
+    if (n === 5) {
       isiReview();
       var perluBayar = !paketAktif || !temaBoleh(temaDipilih);
       document.getElementById("btnBuat").textContent = editId ? "💾 Simpan Perubahan" : (perluBayar ? "✨ Terbitkan Undangan — Bayar (Demo)" : "✨ Terbitkan Undangan");
@@ -387,26 +568,47 @@
     };
     api(params).then(function (d) {
       hapusDraf();
-      var url = publicUrl(d.invitation.slug);
-      document.getElementById("step-form").style.display = "none";
-      document.getElementById("step-done").style.display = "block";
-      if (editId) document.getElementById("doneTitle").textContent = "Undangan diperbarui! ✓";
-      document.getElementById("doneText").textContent =
-        editId ? "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah diperbarui."
-               : "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah tayang dan siap dibagikan.";
-      var a = document.getElementById("doneLink");
-      a.href = url; a.textContent = url;
-      document.getElementById("btnLihat").href = url;
-      document.getElementById("btnWA").href = "https://wa.me/?text=" + encodeURIComponent("Undangan pernikahan " + d.invitation.pria + " & " + d.invitation.wanita + " — " + url);
-      document.getElementById("btnSalin").addEventListener("click", function () {
-        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById("btnSalin").textContent = "Disalin ✓"; });
-        else prompt("Salin tautan undangan:", url);
+      var invBaru = d.invitation;
+      var antre = [];
+      if (!editId) {
+        fotoPending.forEach(function (f) { antre.push({ jenis: "foto", item: f }); });
+        if (musikPending) antre.push({ jenis: "musik", item: musikPending });
+      }
+      if (!antre.length) { tampilkanSelesai(invBaru, 0); return; }
+      document.getElementById("status").textContent = "Mengunggah foto & musik…";
+      var gagal = 0;
+      var rantai = Promise.resolve();
+      antre.forEach(function (u) {
+        rantai = rantai.then(function () {
+          return uploadMedia(invBaru.id, u.jenis, u.item).catch(function () { gagal++; });
+        });
       });
+      rantai.then(function () { tampilkanSelesai(invBaru, gagal); });
     }).catch(function (e) {
       btn.disabled = false;
       document.getElementById("status").textContent = "Gagal: " + e.message;
     });
   });
+  function tampilkanSelesai(inv, gagalMedia) {
+    var url = publicUrl(inv.slug);
+    document.getElementById("step-form").style.display = "none";
+    document.getElementById("step-done").style.display = "block";
+    if (editId) document.getElementById("doneTitle").textContent = "Undangan diperbarui! ✓";
+    document.getElementById("doneText").textContent =
+      editId ? "Undangan " + inv.pria + " & " + inv.wanita + " sudah diperbarui."
+             : "Undangan " + inv.pria + " & " + inv.wanita + " sudah tayang dan siap dibagikan.";
+    if (gagalMedia > 0) {
+      document.getElementById("doneText").textContent += " Catatan: " + gagalMedia + " file media gagal diunggah — coba lagi dari Edit.";
+    }
+    var a = document.getElementById("doneLink");
+    a.href = url; a.textContent = url;
+    document.getElementById("btnLihat").href = url;
+    document.getElementById("btnWA").href = "https://wa.me/?text=" + encodeURIComponent("Undangan pernikahan " + inv.pria + " & " + inv.wanita + " — " + url);
+    document.getElementById("btnSalin").addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById("btnSalin").textContent = "Disalin ✓"; });
+      else prompt("Salin tautan undangan:", url);
+    });
+  }
 })();
 </script>
 </body>

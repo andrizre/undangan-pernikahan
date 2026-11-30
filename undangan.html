@@ -46,6 +46,7 @@
       '<div class="box"><b>' + esc(v.tempat) + "</b>" + (v.alamat ? "<br>" + esc(v.alamat) : "") +
       '<br><a href="' + mapsUrl + '" target="_blank" rel="noopener" style="font-size:13px;">📍 Lihat Lokasi di Google Maps →</a></div>' +
       '<div class="box"><div class="eyebrow">Menghitung Hari Bahagia</div><div class="countdown" id="cd"></div></div>' +
+      '<div class="box" id="galeriBox" style="display:none;"><h3 style="margin-top:0;">📷 Galeri Foto</h3><div class="galeri-grid" id="galeriGrid"></div></div>' +
       '<div class="box"><h3 style="margin-top:0;">Konfirmasi Kehadiran (RSVP)</h3>' +
       '<p id="rsvpCountText" style="font-size:14px;color:#6b7280;">Sudah ' + (v.rsvpCount || 0) + " tamu mengonfirmasi.</p>" +
       '<form id="rsvpForm">' +
@@ -76,9 +77,46 @@
       cd.innerHTML = "<div><b>" + d + "</b><span>Hari</span></div><div><b>" + h + "</b><span>Jam</span></div><div><b>" + m + "</b><span>Menit</span></div><div><b>" + s + "</b><span>Detik</span></div>";
     }
     tick(); setInterval(tick, 1000);
+    // ---- Batch B: musik latar + galeri ----
+    if (v.musikUrl) {
+      wrap.insertAdjacentHTML("beforeend",
+        '<audio id="musikBg" loop preload="none" src="' + esc(v.musikUrl) + '"></audio>' +
+        '<button class="musik-fab" id="btnMusik" type="button" aria-label="Putar atau jeda musik latar">♪</button>');
+      var au = document.getElementById("musikBg");
+      var btnMusik = document.getElementById("btnMusik");
+      btnMusik.addEventListener("click", function () {
+        if (au.paused) { au.play().catch(function () {}); btnMusik.textContent = "❚❚"; }
+        else { au.pause(); btnMusik.textContent = "♪"; }
+      });
+    }
+    function bukaLightbox(src) {
+      var lb = document.createElement("div");
+      lb.className = "lightbox";
+      lb.innerHTML = '<img src="' + esc(src) + '" alt="Foto undangan"><button class="lightbox-tutup" type="button" aria-label="Tutup">✕</button>';
+      lb.addEventListener("click", function () { lb.remove(); });
+      document.body.appendChild(lb);
+    }
+    function muatGaleri() {
+      api({ action: "photos", id: v.id }).then(function (d) {
+        var list = d.photos || [];
+        var box = document.getElementById("galeriBox");
+        if (!box || !list.length) return;
+        box.style.display = "block";
+        document.getElementById("galeriGrid").innerHTML = list.map(function (p) {
+          return '<img class="galeri-img" src="' + esc(p.url) + '" alt="' + esc(p.nama || "Foto") + '" loading="lazy" data-full="' + esc(p.url) + '">';
+        }).join("");
+        document.getElementById("galeriGrid").querySelectorAll("img").forEach(function (im) {
+          im.addEventListener("click", function () { bukaLightbox(im.getAttribute("data-full")); });
+        });
+      }).catch(function () {});
+    }
+    muatGaleri();
     document.getElementById("btnBuka").addEventListener("click", function () {
       var cv = document.getElementById("cover");
       cv.classList.add("open");
+      var au2 = document.getElementById("musikBg");
+      var bm = document.getElementById("btnMusik");
+      if (au2) au2.play().then(function () { if (bm) bm.textContent = "❚❚"; }).catch(function () {});
       setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); window.scrollTo(0, 0); }, 650);
     });
     if (tamu) document.getElementById("rsNama").value = tamu;
