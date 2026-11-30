@@ -25,14 +25,19 @@ Undangan tayang sebagai halaman publik dengan hitung mundur & RSVP.
    cerita, tema (Classic Gold / Rustic Green / Modern Minimal).
    Pratinjau langsung; hasil: tautan publik `undangan.html?id=<slug>`.
 5. **Halaman undangan publik:** nama mempelai, cerita, tanggal & jam,
-   tempat, hitung mundur real-time, form RSVP (tersimpan ke Sheets).
+   tempat, hitung mundur real-time, form RSVP (tersimpan ke Sheets),
+   galeri foto + musik latar (Batch B), dinding ucapan, amplop digital.
+6. **Kelola tamu + check-in QR (Batch C):** tiap tamu punya token unik dan
+   QR sendiri (`tamu.html`); pindai QR di pintu masuk → `checkin.html`
+   menyapa tamu dan menandai hadir (waktu WIB tercatat, tanpa login).
+   Dashboard menampilkan hitungan "✅ Check-in X/Y" per undangan.
 
 ## Tautan
 
 - Website: https://undangan-pernikahan-sandy-ten.vercel.app
 - Spreadsheet data: https://docs.google.com/spreadsheets/d/17oDhk6hmSiUfAy6nnn1WiSrVWKd3h3_wUkDOFbJd9Xk/edit
 - Backend: Apps Script "Undangan Pernikahan API"
-  (`~/workspace/undangan-api/`, Web App v2)
+  (`~/workspace/undangan-api/`, Web App v8 — v8: check-in QR)
 - Web App: https://script.google.com/macros/s/AKfycbzLN1XsbkTfdEFnLXf3yK9CuT1mPo2ET7QzWQ0SFWZIVd5hA9NgWmpa4DrGZFg6rPsXHA/exec
 
 ## Catatan demo
