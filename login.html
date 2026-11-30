@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links"><a href="index.html#harga">Harga</a><a href="index.html">Beranda</a></div>
+</div></nav>
+<main class="container" style="max-width:460px;padding-top:56px;padding-bottom:64px;">
+  <div class="card">
+    <h1 style="font-size:26px;margin:0 0 6px;">Masuk ke UndanganKu</h1>
+    <p style="color:#6b7280;font-size:14px;margin:0 0 18px;">Demo — cukup nama dan email, tanpa password. Akunmu tersimpan di Google Sheets.</p>
+    <div class="notice" id="notice" style="display:none;"></div>
+    <form id="form">
+      <div class="field"><label for="nama">Nama lengkap</label>
+        <input id="nama" maxlength="80" placeholder="cth: Rizky Andrian" required></div>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" type="email" maxlength="120" placeholder="cth: kamu@email.com" required></div>
+      <button class="btn btn-rose btn-block" type="submit" id="btn">Masuk / Daftar</button>
+      <div class="status" id="status"></div>
+    </form>
+    <p style="font-size:13px;color:#6b7280;text-align:center;">Dengan masuk, kamu menyetujui demo ini menyimpan nama &amp; emailmu.</p>
+  </div>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var next = q.get("next") || "dashboard.html";
+  var notice = document.getElementById("notice");
+  var s0 = getSession();
+  if (s0) { location.href = next; return; }
+  if (q.get("need") === "login") { notice.style.display = "block"; notice.textContent = "Masuk dulu untuk melanjutkan."; }
+  if (q.get("need") === "paket") { notice.style.display = "block"; notice.textContent = "Masuk dulu, lalu pilih paket untuk membuat undangan."; }
+  document.getElementById("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var nama = document.getElementById("nama").value.trim();
+    var email = document.getElementById("email").value.trim().toLowerCase();
+    if (!nama || !email) return;
+    var btn = document.getElementById("btn");
+    btn.disabled = true;
+    document.getElementById("status").textContent = "Memproses…";
+    api({ action: "register", nama: nama, email: email }).then(function (d) {
+      setSession({ nama: d.user.nama, email: d.user.email });
+      location.href = next;
+    }).catch(function (e) {
+      btn.disabled = false;
+      document.getElementById("status").textContent = "Gagal: " + e.message;
+    });
+  });
+})();
+</script>
+</body>
+</html>

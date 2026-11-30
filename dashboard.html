@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links">
+    <a href="buat.html">Buat Undangan</a>
+    <a href="index.html#harga">Paket</a>
+    <a href="#" id="keluar">Keluar</a>
+  </div>
+</div></nav>
+<main class="container" style="padding-bottom:64px;">
+  <div class="dash-head">
+    <h1 id="judul">Dashboard</h1>
+    <span class="pill grey" id="paketPill">Memuat paket…</span>
+  </div>
+  <div class="notice" id="notice" style="display:none;"></div>
+  <div class="stat-grid">
+    <div class="card stat"><b id="statUnd">–</b><span>Undangan dibuat</span></div>
+    <div class="card stat"><b id="statRsvp">–</b><span>Total RSVP masuk</span></div>
+    <div class="card stat"><b id="statPaket">–</b><span>Paket aktif</span></div>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+    <a class="btn btn-rose" href="buat.html">+ Buat Undangan Baru</a>
+    <a class="btn btn-ghost" href="index.html#harga">Lihat / Ganti Paket</a>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Undangan Saya</h3>
+    <div id="daftar"><p style="color:#6b7280;">Memuat…</p></div>
+  </div>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = requireLogin("dashboard.html");
+  if (!s) return;
+  document.getElementById("judul").textContent = "Halo, " + s.nama + " 👋";
+  document.getElementById("keluar").addEventListener("click", function (ev) {
+    ev.preventDefault(); clearSession(); location.href = "index.html";
+  });
+  api({ action: "mine", email: s.email }).then(function (d) {
+    var pill = document.getElementById("paketPill");
+    var statPaket = document.getElementById("statPaket");
+    if (d.paketAktif) {
+      pill.textContent = "Paket " + d.paketAktif.nama + " aktif";
+      pill.classList.remove("grey");
+      statPaket.textContent = d.paketAktif.nama;
+    } else {
+      pill.textContent = "Belum ada paket aktif";
+      statPaket.textContent = "—";
+      var n = document.getElementById("notice");
+      n.style.display = "block";
+      n.innerHTML = "Kamu belum punya paket aktif. <a href='index.html#harga'>Pilih paket</a> dulu untuk membuat undangan (pembayaran demo).";
+    }
+    document.getElementById("statUnd").textContent = d.invitations.length;
+    var totalRsvp = 0;
+    document.getElementById("statRsvp").textContent = "—";
+    var box = document.getElementById("daftar");
+    if (!d.invitations.length) {
+      box.innerHTML = "<p style='color:#6b7280;'>Belum ada undangan. Klik “Buat Undangan Baru” untuk mulai.</p>";
+      return;
+    }
+    box.innerHTML = d.invitations.map(function (v) {
+      var url = publicUrl(v.slug);
+      return '<div class="inv-row"><div class="meta"><b>' + esc(v.pria) + " &amp; " + esc(v.wanita) + "</b>" +
+        "<span>" + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + " · Tema " + esc(v.tema) + "</span></div>" +
+        '<a class="btn btn-ghost" href="' + url + '" target="_blank" rel="noopener">Lihat</a>' +
+        '<button class="btn btn-rose" data-url="' + url + '">Salin Tautan</button></div>';
+    }).join("");
+    box.querySelectorAll("[data-url]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var u = b.getAttribute("data-url");
+        if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { b.textContent = "Disalin ✓"; });
+        else { prompt("Salin tautan undangan:", u); }
+      });
+    });
+  }).catch(function (e) {
+    document.getElementById("daftar").innerHTML = "<p style='color:#991b1b;'>Gagal memuat: " + esc(e.message) + "</p>";
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links"><a href="dashboard.html">Dashboard</a><a href="index.html">Beranda</a></div>
+</div></nav>
+<main class="container" style="max-width:720px;padding-top:40px;padding-bottom:64px;">
+  <h1 style="font-size:28px;">Checkout</h1>
+  <div class="notice" id="notice" style="display:none;"></div>
+  <div id="step-order">
+    <div class="card" id="ringkasan"><p style="color:#6b7280;">Memuat paket…</p></div>
+    <div class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0;">Pembayaran (Demo)</h3>
+      <p style="font-size:14px;color:#6b7280;margin:0 0 14px;">Ini simulasi — <b>tidak ada uang sungguhan</b> yang dibayarkan dan kartu di bawah ini hanya contoh.</p>
+      <div class="field"><label>Nama di kartu</label><input id="ckNama" value="Demo User"></div>
+      <div class="field"><label>Nomor kartu (demo)</label><input id="ckKartu" value="4242 4242 4242 4242" readonly></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="field"><label>Kedaluwarsa</label><input value="12/30" readonly></div>
+        <div class="field"><label>CVC</label><input value="123" readonly></div>
+      </div>
+      <button class="btn btn-rose btn-block" id="btnBayar">Bayar (Demo)</button>
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+  <div id="step-done" style="display:none;">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:44px;">🎉</div>
+      <h2 style="margin:8px 0;">Pembayaran Demo Berhasil!</h2>
+      <p id="doneText" style="color:#6b7280;"></p>
+      <a class="btn btn-rose" href="buat.html">Buat Undangan Saya →</a>
+      <a class="btn btn-ghost" href="dashboard.html" style="margin-left:8px;">Ke Dashboard</a>
+    </div>
+  </div>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = requireLogin("checkout.html" + location.search);
+  if (!s) return;
+  var q = new URLSearchParams(location.search);
+  var paketId = q.get("paket") || "premium";
+  var order = null;
+  var notice = document.getElementById("notice");
+  api({ action: "packages" }).then(function (d) {
+    var p = d.packages.filter(function (x) { return x.id === paketId; })[0] || d.packages[1];
+    paketId = p.id;
+    document.getElementById("ringkasan").innerHTML =
+      "<h3 style='margin-top:0;'>Paket " + esc(p.nama) + "</h3>" +
+      "<ul>" + p.fitur.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
+      '<div class="price">' + rupiah(p.harga) + "</div>" +
+      "<p style='font-size:13px;color:#6b7280;'>Dibeli oleh " + esc(s.nama) + " (" + esc(s.email) + ")</p>";
+    return api({ action: "order", email: s.email, paket: p.id });
+  }).then(function (d) {
+    order = d.order;
+    document.getElementById("status").textContent = "Order " + order.id + " dibuat — siap dibayar (demo).";
+  }).catch(function (e) {
+    notice.style.display = "block";
+    notice.classList.add("err");
+    notice.textContent = "Gagal: " + e.message;
+  });
+  document.getElementById("btnBayar").addEventListener("click", function () {
+    if (!order) return;
+    var btn = document.getElementById("btnBayar");
+    btn.disabled = true;
+    document.getElementById("status").textContent = "Memproses pembayaran demo…";
+    setTimeout(function () {
+      api({ action: "pay", order: order.id }).then(function (d) {
+        document.getElementById("step-order").style.display = "none";
+        document.getElementById("step-done").style.display = "block";
+        document.getElementById("doneText").textContent =
+          "Paket " + d.paketAktif.nama + " sudah aktif untuk " + s.email +
+          ". Sekarang kamu bisa membuat undangan (kuota: " + (d.paketAktif.maksUndangan || "tanpa batas") + ").";
+      }).catch(function (e) {
+        btn.disabled = false;
+        document.getElementById("status").textContent = "Gagal: " + e.message;
+      });
+    }, 1200);
+  });
+})();
+</script>
+</body>
+</html>

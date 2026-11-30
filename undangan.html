@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undangan Pernikahan — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="wrap">
+  <div class="container" style="text-align:center;padding:80px 20px;">
+    <p style="color:#6b7280;">Memuat undangan…</p>
+  </div>
+</div>
+<script src="app.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var slug = q.get("id") || "";
+  var wrap = document.getElementById("wrap");
+  if (!slug) {
+    wrap.innerHTML = '<div class="container" style="text-align:center;padding:80px 20px;"><h1>Undangan tidak ditemukan</h1><p><a href="index.html">Kembali ke UndanganKu</a></p></div>';
+    return;
+  }
+  api({ action: "invitation", id: slug }).then(function (d) {
+    var v = d.invitation;
+    var tema = "theme-" + (v.tema || "classic");
+    document.title = v.pria + " & " + v.wanita + " — Undangan Pernikahan";
+    var tgl = new Date(v.tanggal + "T" + (v.jam || "09:00") + ":00");
+    wrap.innerHTML =
+      '<div class="' + tema + '"><div class="inv">' +
+      '<div class="eyebrow">The Wedding of</div>' +
+      '<h1 class="names">' + esc(v.pria) + ' <span style="color:var(--gold);">&amp;</span> ' + esc(v.wanita) + "</h1>" +
+      (v.cerita ? '<p class="vow">“' + esc(v.cerita) + "”</p>" : "") +
+      '<div class="when">' + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · Pukul " + esc(v.jam) + " WIB" : "") + "</div>" +
+      '<div class="box"><b>' + esc(v.tempat) + "</b>" + (v.alamat ? "<br>" + esc(v.alamat) : "") + "</div>" +
+      '<div class="box"><div class="eyebrow">Menghitung Hari Bahagia</div><div class="countdown" id="cd"></div></div>' +
+      '<div class="box"><h3 style="margin-top:0;">Konfirmasi Kehadiran (RSVP)</h3>' +
+      '<p style="font-size:14px;color:#6b7280;">Sudah ' + (v.rsvpCount || 0) + " tamu mengonfirmasi.</p>" +
+      '<form id="rsvpForm">' +
+      '<div class="field" style="text-align:left;"><label>Nama kamu</label><input id="rsNama" maxlength="80" required></div>' +
+      '<div class="field" style="text-align:left;"><label>Apakah kamu hadir?</label><select id="rsHadir"><option value="ya">Ya, saya hadir</option><option value="tidak">Maaf, tidak bisa hadir</option></select></div>' +
+      '<div class="field" style="text-align:left;"><label>Ucapan / pesan (opsional)</label><textarea id="rsPesan" maxlength="300"></textarea></div>' +
+      '<button class="btn btn-rose btn-block" type="submit" id="rsBtn">Kirim RSVP</button>' +
+      '<div class="status" id="rsStatus"></div>' +
+      "</form></div>" +
+      '<p style="font-size:12px;color:#6b7280;">Dibuat dengan <a href="index.html">UndanganKu</a></p>' +
+      "</div></div>";
+    function tick() {
+      var now = new Date();
+      var diff = tgl - now;
+      var cd = document.getElementById("cd");
+      if (!cd) return;
+      if (diff <= 0) { cd.innerHTML = "<div><b>🎉</b><span>Hari H!</span></div>"; return; }
+      var h = Math.floor(diff / 3600000), m = Math.floor(diff % 3600000 / 60000), s = Math.floor(diff % 60000 / 1000);
+      var d = Math.floor(h / 24); h = h % 24;
+      cd.innerHTML = "<div><b>" + d + "</b><span>Hari</span></div><div><b>" + h + "</b><span>Jam</span></div><div><b>" + m + "</b><span>Menit</span></div><div><b>" + s + "</b><span>Detik</span></div>";
+    }
+    tick(); setInterval(tick, 1000);
+    document.getElementById("rsvpForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var btn = document.getElementById("rsBtn");
+      btn.disabled = true;
+      document.getElementById("rsStatus").textContent = "Mengirim RSVP…";
+      api({
+        action: "rsvp", invitation: v.id,
+        nama: document.getElementById("rsNama").value.trim(),
+        hadir: document.getElementById("rsHadir").value,
+        pesan: document.getElementById("rsPesan").value.trim(),
+      }).then(function () {
+        document.getElementById("rsStatus").textContent = "Terima kasih! RSVP kamu sudah tercatat. 🙏";
+        ev.target.reset();
+        btn.disabled = false;
+      }).catch(function (e) {
+        btn.disabled = false;
+        document.getElementById("rsStatus").textContent = "Gagal: " + e.message;
+      });
+    });
+  }).catch(function (e) {
+    wrap.innerHTML = '<div class="container" style="text-align:center;padding:80px 20px;"><h1>Undangan tidak ditemukan</h1><p>' + esc(e.message) + '</p><p><a href="index.html">Kembali ke UndanganKu</a></p></div>';
+  });
+})();
+</script>
+</body>
+</html>

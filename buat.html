@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buat Undangan — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links"><a href="dashboard.html">Dashboard</a><a href="index.html#harga">Paket</a></div>
+</div></nav>
+<main class="container" style="padding-top:32px;padding-bottom:64px;">
+  <h1 style="font-size:28px;margin:0 0 6px;">Buat Undangan Pernikahan</h1>
+  <p style="color:#6b7280;margin:0 0 20px;">Isi detailnya — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
+  <div class="notice" id="notice" style="display:none;"></div>
+  <div id="step-form" style="display:none;">
+    <div class="editor">
+      <form class="card" id="form">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field"><label>Nama mempelai pria *</label><input id="pria" maxlength="60" placeholder="cth: Andi Pratama" required></div>
+          <div class="field"><label>Nama mempelai wanita *</label><input id="wanita" maxlength="60" placeholder="cth: Sinta Maharani" required></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="field"><label>Tanggal acara *</label><input id="tanggal" type="date" required></div>
+          <div class="field"><label>Jam</label><input id="jam" type="time" value="09:00"></div>
+        </div>
+        <div class="field"><label>Tempat acara *</label><input id="tempat" maxlength="120" placeholder="cth: Gedung Serbaguna, Jakarta" required></div>
+        <div class="field"><label>Alamat lengkap</label><input id="alamat" maxlength="200" placeholder="cth: Jl. Merdeka No. 10, Jakarta Selatan"></div>
+        <div class="field"><label>Cerita singkat (maks 500 karakter)</label>
+          <textarea id="cerita" maxlength="500" placeholder="cth: Dua hati, satu tujuan — kami menanti kehadiranmu di hari bahagia kami."></textarea></div>
+        <div class="field"><label>Tema</label><div class="theme-pick" id="temaPick"></div></div>
+        <button class="btn btn-rose btn-block" type="submit" id="btnBuat">Buat Undangan Saya</button>
+        <div class="status" id="status"></div>
+      </form>
+      <div class="card">
+        <h3 style="margin-top:0;">Pratinjau</h3>
+        <div id="preview" class="mockup" style="margin-top:0;box-shadow:none;">
+          <div style="letter-spacing:3px;text-transform:uppercase;font-size:11px;color:#6b7280;">The Wedding of</div>
+          <div class="names" id="pvNama">Andi &amp; Sinta</div>
+          <div class="date" id="pvTanggal">Pilih tanggal acara</div>
+          <p style="color:#6b7280;font-size:14px;" id="pvTempat"></p>
+          <p style="font-style:italic;color:#6b7280;font-size:14px;" id="pvCerita"></p>
+        </div>
+        <p class="hint" style="font-size:12px;color:#6b7280;">Pratinjau ini mengikuti isian &amp; tema yang kamu pilih.</p>
+      </div>
+    </div>
+  </div>
+  <div id="step-done" style="display:none;">
+    <div class="card" style="text-align:center;max-width:560px;margin:0 auto;">
+      <div style="font-size:44px;">💍</div>
+      <h2 style="margin:8px 0;">Undanganmu sudah jadi!</h2>
+      <p id="doneText" style="color:#6b7280;"></p>
+      <p><a id="doneLink" href="#" target="_blank" rel="noopener" style="word-break:break-all;"></a></p>
+      <button class="btn btn-rose" id="btnSalin">Salin Tautan</button>
+      <a class="btn btn-ghost" id="btnLihat" href="#" target="_blank" rel="noopener" style="margin-left:8px;">Lihat Undangan</a>
+      <a class="btn btn-ghost" href="dashboard.html" style="margin-left:8px;">Ke Dashboard</a>
+    </div>
+  </div>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = requireLogin("buat.html");
+  if (!s) return;
+  var temaDipilih = "classic";
+  var temaList = {};
+  var paketAktif = null;
+  var notice = document.getElementById("notice");
+  api({ action: "mine", email: s.email }).then(function (d) {
+    paketAktif = d.paketAktif;
+    var pill = document.getElementById("paketPill");
+    if (!paketAktif) {
+      pill.textContent = "Belum ada paket";
+      notice.style.display = "block";
+      notice.innerHTML = "Kamu belum punya paket aktif. <a href='index.html#harga'>Pilih paket</a> dulu (pembayaran demo) untuk membuat undangan.";
+      return;
+    }
+    pill.textContent = "Paket " + paketAktif.nama + " aktif";
+    return api({ action: "packages" });
+  }).then(function (d) {
+    if (!d) return;
+    temaList = d.tema;
+    var pick = document.getElementById("temaPick");
+    pick.innerHTML = paketAktif.tema.map(function (t) {
+      var info = temaList[t];
+      return '<div class="theme-opt' + (t === temaDipilih ? " sel" : "") + '" data-tema="' + t + '">' +
+        '<div class="sw sw-' + t + '"></div><b>' + esc(info.nama) + "</b><br><span style='color:#6b7280;'>" + esc(info.ket) + "</span></div>";
+    }).join("");
+    pick.querySelectorAll(".theme-opt").forEach(function (el) {
+      el.addEventListener("click", function () {
+        temaDipilih = el.getAttribute("data-tema");
+        pick.querySelectorAll(".theme-opt").forEach(function (x) { x.classList.toggle("sel", x === el); });
+        perbaruiPreview();
+      });
+    });
+    document.getElementById("step-form").style.display = "block";
+    perbaruiPreview();
+  }).catch(function (e) {
+    notice.style.display = "block";
+    notice.classList.add("err");
+    notice.textContent = "Gagal: " + e.message;
+  });
+
+  function perbaruiPreview() {
+    var pria = document.getElementById("pria").value.trim() || "Andi";
+    var wanita = document.getElementById("wanita").value.trim() || "Sinta";
+    var tgl = document.getElementById("tanggal").value;
+    var jam = document.getElementById("jam").value;
+    var tempat = document.getElementById("tempat").value.trim();
+    var cerita = document.getElementById("cerita").value.trim();
+    document.getElementById("pvNama").textContent = pria + " & " + wanita;
+    document.getElementById("pvTanggal").textContent = tgl ? fmtTanggal(tgl) + (jam ? " · " + jam : "") : "Pilih tanggal acara";
+    document.getElementById("pvTempat").textContent = tempat;
+    document.getElementById("pvCerita").textContent = cerita ? "“" + cerita + "”" : "";
+  }
+  ["pria", "wanita", "tanggal", "jam", "tempat", "cerita"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", perbaruiPreview);
+  });
+
+  document.getElementById("form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var btn = document.getElementById("btnBuat");
+    btn.disabled = true;
+    document.getElementById("status").textContent = "Membuat undangan…";
+    var params = {
+      action: "create", email: s.email,
+      pria: document.getElementById("pria").value.trim(),
+      wanita: document.getElementById("wanita").value.trim(),
+      tanggal: document.getElementById("tanggal").value,
+      jam: document.getElementById("jam").value,
+      tempat: document.getElementById("tempat").value.trim(),
+      alamat: document.getElementById("alamat").value.trim(),
+      cerita: document.getElementById("cerita").value.trim(),
+      tema: temaDipilih,
+    };
+    api(params).then(function (d) {
+      var url = publicUrl(d.invitation.slug);
+      document.getElementById("step-form").style.display = "none";
+      document.getElementById("step-done").style.display = "block";
+      document.getElementById("doneText").textContent =
+        "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah tayang dan siap dibagikan.";
+      var a = document.getElementById("doneLink");
+      a.href = url; a.textContent = url;
+      document.getElementById("btnLihat").href = url;
+      document.getElementById("btnSalin").addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById("btnSalin").textContent = "Disalin ✓"; });
+        else prompt("Salin tautan undangan:", url);
+      });
+    }).catch(function (e) {
+      btn.disabled = false;
+      document.getElementById("status").textContent = "Gagal: " + e.message;
+    });
+  });
+})();
+</script>
+</body>
+</html>
