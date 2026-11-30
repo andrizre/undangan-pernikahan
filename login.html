@@ -9,22 +9,56 @@
 <body>
 <nav class="nav"><div class="nav-in">
   <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
-  <div class="nav-links"><a href="index.html#harga">Harga</a><a href="index.html">Beranda</a></div>
+  <div class="nav-links"><a href="contoh.html">Contoh</a><a href="index.html#harga">Harga</a><a href="index.html">Beranda</a></div>
 </div></nav>
-<main class="container" style="max-width:460px;padding-top:56px;padding-bottom:64px;">
-  <div class="card">
-    <h1 style="font-size:26px;margin:0 0 6px;">Masuk ke UndanganKu</h1>
-    <p style="color:#6b7280;font-size:14px;margin:0 0 18px;">Demo — cukup nama dan email, tanpa password. Akunmu tersimpan di Google Sheets.</p>
+<main class="container auth-wrap">
+  <div class="card auth-card">
+    <div class="auth-head">
+      <div class="auth-logo">Undangan<span>Ku</span></div>
+      <h1 id="authTitle">Selamat datang kembali 💍</h1>
+      <p class="auth-sub">Masuk untuk melanjutkan undanganmu — atau daftar gratis kalau baru pertama kali.</p>
+    </div>
+    <ul class="benefits">
+      <li>✏️ Isi dulu gratis</li>
+      <li>💳 Bayar saat terbitkan</li>
+      <li>🔄 Edit kapan saja</li>
+    </ul>
     <div class="notice" id="notice" style="display:none;"></div>
-    <form id="form">
-      <div class="field"><label for="nama">Nama lengkap</label>
-        <input id="nama" maxlength="80" placeholder="cth: Rizky Andrian" required></div>
-      <div class="field"><label for="email">Email</label>
-        <input id="email" type="email" maxlength="120" placeholder="cth: kamu@email.com" required></div>
-      <button class="btn btn-rose btn-block" type="submit" id="btn">Masuk / Daftar</button>
-      <div class="status" id="status"></div>
-    </form>
-    <p style="font-size:13px;color:#6b7280;text-align:center;">Dengan masuk, kamu menyetujui demo ini menyimpan nama &amp; emailmu.</p>
+    <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar">
+      <button type="button" class="auth-tab on" id="tabMasuk" data-tab="masuk" role="tab" aria-selected="true">Masuk</button>
+      <button type="button" class="auth-tab" id="tabDaftar" data-tab="daftar" role="tab" aria-selected="false">Daftar</button>
+    </div>
+
+    <!-- PANEL MASUK -->
+    <div id="panelMasuk">
+      <div id="quickLogin" style="display:none;"></div>
+      <form id="formMasuk" style="display:none;" novalidate>
+        <div class="field"><label for="emailMasuk">Email</label>
+          <input id="emailMasuk" type="email" maxlength="120" placeholder="cth: kamu@email.com" autocomplete="email">
+          <div class="field-err" id="errEmailMasuk"></div></div>
+        <div class="notice" id="unknownBox" style="display:none;"></div>
+        <button class="btn btn-rose btn-block" type="submit" id="btnMasuk">Masuk</button>
+        <div class="status" id="statusMasuk"></div>
+        <p class="auth-switch">Belum punya akun? <button type="button" class="link-btn" id="keDaftar1">Daftar dulu, gratis</button></p>
+      </form>
+    </div>
+
+    <!-- PANEL DAFTAR -->
+    <div id="panelDaftar" style="display:none;">
+      <form id="formDaftar" novalidate>
+        <div class="field"><label for="namaDaftar">Nama lengkap</label>
+          <input id="namaDaftar" maxlength="80" placeholder="cth: Rizky Andrian" autocomplete="name">
+          <div class="field-err" id="errNamaDaftar"></div></div>
+        <div class="field"><label for="emailDaftar">Email</label>
+          <input id="emailDaftar" type="email" maxlength="120" placeholder="cth: kamu@email.com" autocomplete="email">
+          <div class="field-err" id="errEmailDaftar"></div></div>
+        <button class="btn btn-rose btn-block" type="submit" id="btnDaftar">Buat Akun &amp; Masuk</button>
+        <div class="status" id="statusDaftar"></div>
+        <p class="auth-switch">Sudah punya akun? <button type="button" class="link-btn" id="keMasuk1">Masuk di sini</button></p>
+      </form>
+    </div>
+
+    <p class="auth-demo">Demo — cukup nama dan email, tanpa password. Akunmu tersimpan di Google Sheets. Dengan masuk, kamu menyetujui demo ini menyimpan nama &amp; emailmu.</p>
   </div>
 </main>
 <footer>UndanganKu — demo SaaS undangan pernikahan</footer>
@@ -36,24 +70,157 @@
   var notice = document.getElementById("notice");
   var s0 = getSession();
   if (s0) { location.href = next; return; }
-  if (q.get("need") === "login") { notice.style.display = "block"; notice.textContent = "Masuk dulu untuk melanjutkan."; }
-  if (q.get("need") === "paket") { notice.style.display = "block"; notice.textContent = "Masuk dulu, lalu pilih paket untuk membuat undangan."; }
-  document.getElementById("form").addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    var nama = document.getElementById("nama").value.trim();
-    var email = document.getElementById("email").value.trim().toLowerCase();
-    if (!nama || !email) return;
-    var btn = document.getElementById("btn");
-    btn.disabled = true;
-    document.getElementById("status").textContent = "Memproses…";
+
+  function showNotice(msg, isErr) {
+    notice.style.display = "block";
+    notice.classList.toggle("err", !!isErr);
+    notice.textContent = msg;
+  }
+  function hideNotice() { notice.style.display = "none"; notice.classList.remove("err"); }
+
+  /* ---- akun yang pernah masuk di perangkat ini (hanya nama + email, maks 3) ---- */
+  var KNOWN_KEY = "undanganku_known_accounts_v1";
+  function getKnown() {
+    try { var a = JSON.parse(localStorage.getItem(KNOWN_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function saveKnown(nama, email) {
+    try {
+      var a = getKnown().filter(function (x) { return String(x.email).toLowerCase() !== email.toLowerCase(); });
+      a.unshift({ nama: nama, email: email });
+      localStorage.setItem(KNOWN_KEY, JSON.stringify(a.slice(0, 3)));
+    } catch (e) {}
+  }
+  function findKnown(email) {
+    var em = String(email || "").trim().toLowerCase();
+    var hit = getKnown().filter(function (x) { return String(x.email).toLowerCase() === em; });
+    return hit.length ? hit[0] : null;
+  }
+
+  /* ---- validasi inline ---- */
+  function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
+  function fieldErr(errId, inputId, msg) {
+    document.getElementById(errId).textContent = msg;
+    document.getElementById(inputId).classList.add("invalid");
+  }
+  function clearFieldErr(errId, inputId) {
+    document.getElementById(errId).textContent = "";
+    document.getElementById(inputId).classList.remove("invalid");
+  }
+  ["emailMasuk", "namaDaftar", "emailDaftar"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () {
+      this.classList.remove("invalid");
+      var err = document.getElementById("err" + id.charAt(0).toUpperCase() + id.slice(1));
+      if (err) err.textContent = "";
+    });
+  });
+
+  /* ---- login (dipakai quick-login, form masuk, dan daftar) ---- */
+  function doLogin(nama, email, btn, btnLabel) {
+    if (btn) { btn.disabled = true; btn.textContent = "Memproses…"; }
+    hideNotice();
     api({ action: "register", nama: nama, email: email }).then(function (d) {
+      saveKnown(d.user.nama, d.user.email);
       setSession({ nama: d.user.nama, email: d.user.email });
       location.href = next;
     }).catch(function (e) {
-      btn.disabled = false;
-      document.getElementById("status").textContent = "Gagal: " + e.message;
+      if (btn) { btn.disabled = false; btn.textContent = btnLabel; }
+      showNotice("Gagal: " + e.message, true);
     });
+  }
+
+  /* ---- quick login: akun yang dikenal perangkat ini ---- */
+  function renderQuick() {
+    var known = getKnown();
+    var box = document.getElementById("quickLogin");
+    var form = document.getElementById("formMasuk");
+    if (!known.length) {
+      box.style.display = "none";
+      box.innerHTML = "";
+      form.style.display = "block";
+      return;
+    }
+    form.style.display = "none";
+    box.style.display = "block";
+    box.innerHTML = '<p class="quick-label">Lanjutkan sebagai:</p>' + known.map(function (a) {
+      return '<button type="button" class="known-acct" data-email="' + esc(a.email) + '" data-nama="' + esc(a.nama) + '">' +
+        '<span class="known-avatar">' + esc(String(a.nama || "?").trim().charAt(0).toUpperCase()) + '</span>' +
+        '<span class="known-meta"><b>' + esc(a.nama) + '</b><span>' + esc(a.email) + '</span></span>' +
+        '<span class="known-go">›</span></button>';
+    }).join("") +
+    '<button type="button" class="link-btn quick-ganti" id="btnGantiEmail">Bukan akun ini? Ganti email</button>';
+    box.querySelectorAll(".known-acct").forEach(function (b) {
+      b.addEventListener("click", function () {
+        doLogin(b.getAttribute("data-nama"), b.getAttribute("data-email"), b, "Masuk");
+      });
+    });
+    document.getElementById("btnGantiEmail").addEventListener("click", function () {
+      box.style.display = "none";
+      form.style.display = "block";
+      document.getElementById("emailMasuk").focus();
+    });
+  }
+
+  /* ---- tab Masuk / Daftar ---- */
+  function showTab(t) {
+    document.getElementById("tabMasuk").classList.toggle("on", t === "masuk");
+    document.getElementById("tabDaftar").classList.toggle("on", t === "daftar");
+    document.getElementById("tabMasuk").setAttribute("aria-selected", t === "masuk" ? "true" : "false");
+    document.getElementById("tabDaftar").setAttribute("aria-selected", t === "daftar" ? "true" : "false");
+    document.getElementById("panelMasuk").style.display = t === "masuk" ? "block" : "none";
+    document.getElementById("panelDaftar").style.display = t === "daftar" ? "block" : "none";
+    document.getElementById("authTitle").textContent = t === "masuk" ? "Selamat datang kembali 💍" : "Buat akunmu 💍";
+    hideNotice();
+    if (t === "masuk") renderQuick();
+  }
+  document.getElementById("tabMasuk").addEventListener("click", function () { showTab("masuk"); });
+  document.getElementById("tabDaftar").addEventListener("click", function () { showTab("daftar"); });
+  document.getElementById("keDaftar1").addEventListener("click", function () { showTab("daftar"); });
+  document.getElementById("keMasuk1").addEventListener("click", function () { showTab("masuk"); });
+
+  /* ---- form Masuk: email saja ---- */
+  document.getElementById("formMasuk").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var email = document.getElementById("emailMasuk").value.trim().toLowerCase();
+    clearFieldErr("errEmailMasuk", "emailMasuk");
+    document.getElementById("unknownBox").style.display = "none";
+    if (!validEmail(email)) {
+      fieldErr("errEmailMasuk", "emailMasuk", "Masukkan alamat email yang valid, cth: kamu@email.com");
+      return;
+    }
+    var k = findKnown(email);
+    if (!k) {
+      var ub = document.getElementById("unknownBox");
+      ub.style.display = "block";
+      ub.innerHTML = "Email ini belum pernah masuk di perangkat ini — <button type=\"button\" class=\"link-btn\" id=\"btnKeDaftar2\">daftar dulu yuk</button>";
+      document.getElementById("btnKeDaftar2").addEventListener("click", function () {
+        showTab("daftar");
+        document.getElementById("emailDaftar").value = email;
+        document.getElementById("namaDaftar").focus();
+      });
+      return;
+    }
+    doLogin(k.nama, k.email, document.getElementById("btnMasuk"), "Masuk");
   });
+
+  /* ---- form Daftar: nama + email ---- */
+  document.getElementById("formDaftar").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var nama = document.getElementById("namaDaftar").value.trim();
+    var email = document.getElementById("emailDaftar").value.trim().toLowerCase();
+    clearFieldErr("errNamaDaftar", "namaDaftar");
+    clearFieldErr("errEmailDaftar", "emailDaftar");
+    var ok = true;
+    if (nama.length < 2) { fieldErr("errNamaDaftar", "namaDaftar", "Nama minimal 2 karakter ya."); ok = false; }
+    if (!validEmail(email)) { fieldErr("errEmailDaftar", "emailDaftar", "Masukkan alamat email yang valid, cth: kamu@email.com"); ok = false; }
+    if (!ok) return;
+    doLogin(nama, email, document.getElementById("btnDaftar"), "Buat Akun & Masuk");
+  });
+
+  showTab("masuk");
+  /* notice ?need= ditampilkan setelah showTab agar tidak langsung disembunyikan */
+  if (q.get("need") === "login") showNotice("Masuk dulu untuk melanjutkan.");
+  if (q.get("need") === "paket") showNotice("Masuk dulu, lalu pilih paket untuk membuat undangan.");
 })();
 </script>
 </body>
