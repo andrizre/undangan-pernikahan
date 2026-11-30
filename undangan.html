@@ -36,7 +36,7 @@
       '<div class="box"><b>' + esc(v.tempat) + "</b>" + (v.alamat ? "<br>" + esc(v.alamat) : "") + "</div>" +
       '<div class="box"><div class="eyebrow">Menghitung Hari Bahagia</div><div class="countdown" id="cd"></div></div>' +
       '<div class="box"><h3 style="margin-top:0;">Konfirmasi Kehadiran (RSVP)</h3>' +
-      '<p style="font-size:14px;color:#6b7280;">Sudah ' + (v.rsvpCount || 0) + " tamu mengonfirmasi.</p>" +
+      '<p id="rsvpCountText" style="font-size:14px;color:#6b7280;">Sudah ' + (v.rsvpCount || 0) + " tamu mengonfirmasi.</p>" +
       '<form id="rsvpForm">' +
       '<div class="field" style="text-align:left;"><label>Nama kamu</label><input id="rsNama" maxlength="80" required></div>' +
       '<div class="field" style="text-align:left;"><label>Apakah kamu hadir?</label><select id="rsHadir"><option value="ya">Ya, saya hadir</option><option value="tidak">Maaf, tidak bisa hadir</option></select></div>' +
@@ -71,6 +71,10 @@
         document.getElementById("rsStatus").textContent = "Terima kasih! RSVP kamu sudah tercatat. 🙏";
         ev.target.reset();
         btn.disabled = false;
+        api({ action: "invitation", id: slug }).then(function (d2) {
+          var el = document.getElementById("rsvpCountText");
+          if (el) el.textContent = "Sudah " + (d2.invitation.rsvpCount || 0) + " tamu mengonfirmasi.";
+        }).catch(function () {});
       }).catch(function (e) {
         btn.disabled = false;
         document.getElementById("rsStatus").textContent = "Gagal: " + e.message;

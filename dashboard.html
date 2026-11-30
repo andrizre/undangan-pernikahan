@@ -60,8 +60,7 @@
       n.innerHTML = "Kamu belum punya paket aktif. <a href='index.html#harga'>Pilih paket</a> dulu untuk membuat undangan (pembayaran demo).";
     }
     document.getElementById("statUnd").textContent = d.invitations.length;
-    var totalRsvp = 0;
-    document.getElementById("statRsvp").textContent = "—";
+    document.getElementById("statRsvp").textContent = (d.totalRsvp != null ? d.totalRsvp : "—");
     var box = document.getElementById("daftar");
     if (!d.invitations.length) {
       box.innerHTML = "<p style='color:#6b7280;'>Belum ada undangan. Klik “Buat Undangan Baru” untuk mulai.</p>";
