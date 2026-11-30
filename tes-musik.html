@@ -9,7 +9,7 @@
 <body>
 <h1>Tes Musik (diagnostik sementara)</h1>
 <p>Halaman ini hanya untuk memeriksa kenapa audio tidak berbunyi. Akan dihapus setelah selesai.</p>
-<button id="btnDrive" type="button">Tes Putar: file Drive (usercontent)</button>
+<button id="btnDrive" type="button">Tes Putar: via proxy Vercel (/api/musik)</button>
 <button id="btnUc" type="button">Tes Putar: format /uc lama (drive.google.com)</button>
 <button id="btnKontrol" type="button">Tes Putar: MP3 publik SoundHelix (kontrol)</button>
 <button id="btnFetch" type="button">Tes fetch(): apa yang diterima browser dari URL Drive</button>
@@ -42,7 +42,7 @@
     setTimeout(function () { log("[+3 detik] " + state(a)); }, 3000);
   }
   document.getElementById("btnDrive").addEventListener("click", function () {
-    tes("https://drive.usercontent.google.com/download?id=102-b586PZcVzETt-CxESFY4Emn4-fCbA&export=download", "DRIVE");
+    tes("https://undangan-pernikahan-sandy-ten.vercel.app/api/musik?id=102-b586PZcVzETt-CxESFY4Emn4-fCbA", "PROXY Vercel");
   });
   document.getElementById("btnUc").addEventListener("click", function () {
     tes("https://drive.google.com/uc?export=download&id=102-b586PZcVzETt-CxESFY4Emn4-fCbA", "UC-LAMA");

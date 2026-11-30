@@ -447,10 +447,21 @@
     bacaMusik(f).then(function (item) {
       if (editId) {
         setMediaStatus("Mengunggah musik…");
+        // apiPost (no-cors) tidak bisa melihat respons server — unggahan yang
+        // gagal di server tetap tampak berhasil. Jadi verifikasi: URL musik
+        // yang tersimpan harus berubah (dan tidak kosong) setelah unggah.
+        var urlSebelum = musikUrlAktif;
         uploadMedia(editId, "musik", item).then(function () {
           return api({ action: "invitation", id: editSlug });
         }).then(function (d) {
           musikUrlAktif = (d.invitation && d.invitation.musikUrl) || "";
+          if (!musikUrlAktif || musikUrlAktif === urlSebelum) {
+            musikUrlAktif = urlSebelum;
+            musikAktif = urlSebelum ? { nama: "Musik latar aktif", url: urlSebelum } : null;
+            setMediaStatus("Gagal mengunggah musik — server tidak menyimpan file. Coba lagi.");
+            renderMusik();
+            return;
+          }
           musikAktif = { nama: item.nama, url: musikUrlAktif };
           setMediaStatus("Musik berhasil diunggah.");
           renderMusik();

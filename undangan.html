@@ -78,9 +78,19 @@
     }
     tick(); setInterval(tick, 1000);
     // ---- Batch B: musik latar + galeri ----
+    // URL musik lama yang masih berformat Drive dialihkan ke proxy /api/musik
+    // (URL Drive langsung ditolak <audio> di browser — lihat api/musik.js).
+    function srcMusik(url) {
+      var m = String(url || "").match(/[?&]id=([A-Za-z0-9_-]+)/);
+      if (!m) return url;
+      if (url.indexOf("drive.usercontent.google.com") >= 0 || url.indexOf("drive.google.com/uc") >= 0 || url.indexOf("docs.google.com/uc") >= 0) {
+        return location.origin + "/api/musik?id=" + m[1];
+      }
+      return url;
+    }
     if (v.musikUrl) {
       wrap.insertAdjacentHTML("beforeend",
-        '<audio id="musikBg" loop preload="none" src="' + esc(v.musikUrl) + '"></audio>' +
+        '<audio id="musikBg" loop preload="none" src="' + esc(srcMusik(v.musikUrl)) + '"></audio>' +
         '<button class="musik-fab" id="btnMusik" type="button" aria-label="Putar atau jeda musik latar">♪</button>');
       var au = document.getElementById("musikBg");
       var btnMusik = document.getElementById("btnMusik");
