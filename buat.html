@@ -119,6 +119,7 @@
         alamat: document.getElementById("alamat").value,
         cerita: document.getElementById("cerita").value,
         tema: temaDipilih,
+        langkah: langkah,
       }));
     } catch (e) {}
   }
@@ -130,6 +131,7 @@
         if (d[id] != null) document.getElementById(id).value = d[id];
       });
       if (d.tema && temaList[d.tema]) temaDipilih = d.tema;
+      if (d.langkah && d.langkah >= 1 && d.langkah <= 4) langkah = d.langkah;
       return true;
     } catch (e) { return false; }
   }
@@ -155,6 +157,8 @@
     if (temaDariUrl && temaList[temaDariUrl]) temaDipilih = temaDariUrl;
     renderTema();
     document.getElementById("step-form").style.display = "block";
+    perbaruiPreview();
+    if (drafDipulihkan && langkah > 1) tampilLangkah(langkah);
     if (drafDipulihkan && paketAktif) {
       notice.style.display = "block";
       notice.textContent = "Draf terakhirmu dipulihkan — lanjutkan dan klik Terbitkan Undangan saat sudah siap.";
@@ -271,6 +275,7 @@
       }
     }
     if (n === 3) renderTema();
+    simpanDraf();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function validLangkah(n) {
