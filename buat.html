@@ -577,13 +577,11 @@
       if (!antre.length) { tampilkanSelesai(invBaru, 0); return; }
       document.getElementById("status").textContent = "Mengunggah foto & musik…";
       var gagal = 0;
-      var rantai = Promise.resolve();
-      antre.forEach(function (u) {
-        rantai = rantai.then(function () {
-          return uploadMedia(invBaru.id, u.jenis, u.item).catch(function () { gagal++; });
-        });
-      });
-      rantai.then(function () { tampilkanSelesai(invBaru, gagal); });
+      // Unggah paralel (bukan antre satu per satu) — tiap POST Apps Script
+      // memakan ~20–30 detik, antrean 3 file bisa 80 detik bila berurutan.
+      Promise.all(antre.map(function (u) {
+        return uploadMedia(invBaru.id, u.jenis, u.item).catch(function () { gagal++; });
+      })).then(function () { tampilkanSelesai(invBaru, gagal); });
     }).catch(function (e) {
       btn.disabled = false;
       document.getElementById("status").textContent = "Gagal: " + e.message;

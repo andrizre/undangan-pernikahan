@@ -84,9 +84,15 @@
         '<button class="musik-fab" id="btnMusik" type="button" aria-label="Putar atau jeda musik latar">♪</button>');
       var au = document.getElementById("musikBg");
       var btnMusik = document.getElementById("btnMusik");
+      // Ikon mengikuti status putar ASLI (event media), bukan tebakan saat klik —
+      // bila play() gagal, ikon tetap ♪ sehingga tidak menipu.
+      function ikonMusik() { btnMusik.textContent = au.paused ? "♪" : "❚❚"; }
+      au.addEventListener("play", ikonMusik);
+      au.addEventListener("pause", ikonMusik);
+      au.addEventListener("error", ikonMusik);
       btnMusik.addEventListener("click", function () {
-        if (au.paused) { au.play().catch(function () {}); btnMusik.textContent = "❚❚"; }
-        else { au.pause(); btnMusik.textContent = "♪"; }
+        if (au.paused) { au.play().catch(function () { ikonMusik(); }); }
+        else { au.pause(); }
       });
     }
     function bukaLightbox(src) {
@@ -115,8 +121,7 @@
       var cv = document.getElementById("cover");
       cv.classList.add("open");
       var au2 = document.getElementById("musikBg");
-      var bm = document.getElementById("btnMusik");
-      if (au2) au2.play().then(function () { if (bm) bm.textContent = "❚❚"; }).catch(function () {});
+      if (au2) au2.play().catch(function () {});
       setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); window.scrollTo(0, 0); }, 650);
     });
     if (tamu) document.getElementById("rsNama").value = tamu;
