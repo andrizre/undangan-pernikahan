@@ -13,37 +13,66 @@
 </div></nav>
 <main class="container" style="padding-top:32px;padding-bottom:64px;">
   <h1 style="font-size:28px;margin:0 0 6px;">Buat Undangan Pernikahan</h1>
-  <p style="color:#6b7280;margin:0 0 20px;">Isi detailnya — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
+  <p style="color:#6b7280;margin:0 0 20px;">Empat langkah singkat — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
   <div class="notice" id="notice" style="display:none;"></div>
   <div id="step-form" style="display:none;">
+    <div class="stepper" id="stepper">
+      <div class="st on" data-n="1" data-label="Mempelai">Mempelai</div>
+      <div class="st" data-n="2" data-label="Acara">Acara</div>
+      <div class="st" data-n="3" data-label="Tema">Tema</div>
+      <div class="st" data-n="4" data-label="Tinjau">Tinjau</div>
+    </div>
     <div class="editor">
       <form class="card" id="form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <!-- Langkah 1: Mempelai -->
+        <div class="wizard-step on" data-step="1">
+          <h3 style="margin-top:0;">Siapa yang menikah?</h3>
+          <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Nama kalian akan tampil besar di undangan.</p>
           <div class="field"><label>Nama mempelai pria *</label><input id="pria" maxlength="60" placeholder="cth: Andi Pratama" required></div>
           <div class="field"><label>Nama mempelai wanita *</label><input id="wanita" maxlength="60" placeholder="cth: Sinta Maharani" required></div>
+          <div class="wizard-nav"><span></span><button class="btn btn-rose" type="button" data-next="2">Lanjut: Detail Acara →</button></div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <div class="field"><label>Tanggal acara *</label><input id="tanggal" type="date" required></div>
-          <div class="field"><label>Jam</label><input id="jam" type="time" value="09:00"></div>
+        <!-- Langkah 2: Acara -->
+        <div class="wizard-step" data-step="2">
+          <h3 style="margin-top:0;">Kapan &amp; di mana acaranya?</h3>
+          <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Tanggal dan tempat tampil di undangan dan hitung mundur.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field"><label>Tanggal acara *</label><input id="tanggal" type="date" required></div>
+            <div class="field"><label>Jam</label><input id="jam" type="time" value="09:00"></div>
+          </div>
+          <div class="field"><label>Tempat acara *</label><input id="tempat" maxlength="120" placeholder="cth: Gedung Serbaguna, Jakarta" required></div>
+          <div class="field"><label>Alamat lengkap</label><input id="alamat" maxlength="200" placeholder="cth: Jl. Merdeka No. 10, Jakarta Selatan"></div>
+          <div class="field"><label>Cerita singkat (maks 500 karakter)</label>
+            <textarea id="cerita" maxlength="500" placeholder="cth: Dua hati, satu tujuan — kami menanti kehadiranmu di hari bahagia kami."></textarea></div>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="1">← Kembali</button><button class="btn btn-rose" type="button" data-next="3">Lanjut: Pilih Tema →</button></div>
         </div>
-        <div class="field"><label>Tempat acara *</label><input id="tempat" maxlength="120" placeholder="cth: Gedung Serbaguna, Jakarta" required></div>
-        <div class="field"><label>Alamat lengkap</label><input id="alamat" maxlength="200" placeholder="cth: Jl. Merdeka No. 10, Jakarta Selatan"></div>
-        <div class="field"><label>Cerita singkat (maks 500 karakter)</label>
-          <textarea id="cerita" maxlength="500" placeholder="cth: Dua hati, satu tujuan — kami menanti kehadiranmu di hari bahagia kami."></textarea></div>
-        <div class="field"><label>Tema</label><div class="theme-pick" id="temaPick"></div></div>
-        <button class="btn btn-rose btn-block" type="submit" id="btnBuat">Buat Undangan Saya</button>
-        <div class="status" id="status"></div>
+        <!-- Langkah 3: Tema -->
+        <div class="wizard-step" data-step="3">
+          <h3 style="margin-top:0;">Pilih tema undanganmu</h3>
+          <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Ketuk salah satu — pratinjau di kanan langsung berubah.</p>
+          <div class="theme-pick-big" id="temaPick"></div>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="2">← Kembali</button><button class="btn btn-rose" type="button" data-next="4">Lanjut: Tinjau →</button></div>
+        </div>
+        <!-- Langkah 4: Tinjau -->
+        <div class="wizard-step" data-step="4">
+          <h3 style="margin-top:0;">Tinjau sebelum diterbitkan</h3>
+          <p style="color:#6b7280;font-size:14px;margin:0 0 16px;">Pastikan semuanya benar — undangan langsung tayang begitu dibuat.</p>
+          <div class="review-box" id="reviewBox"></div>
+          <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="3">← Kembali</button><button class="btn btn-rose" type="submit" id="btnBuat">✨ Terbitkan Undangan</button></div>
+          <div class="status" id="status"></div>
+        </div>
       </form>
       <div class="card">
-        <h3 style="margin-top:0;">Pratinjau</h3>
-        <div id="preview" class="mockup" style="margin-top:0;box-shadow:none;">
-          <div style="letter-spacing:3px;text-transform:uppercase;font-size:11px;color:#6b7280;">The Wedding of</div>
-          <div class="names" id="pvNama">Andi &amp; Sinta</div>
-          <div class="date" id="pvTanggal">Pilih tanggal acara</div>
-          <p style="color:#6b7280;font-size:14px;" id="pvTempat"></p>
-          <p style="font-style:italic;color:#6b7280;font-size:14px;" id="pvCerita"></p>
+        <h3 style="margin-top:0;">Pratinjau Live</h3>
+        <div id="previewBox" class="mini-inv theme-classic">
+          <div class="mi-eyebrow">The Wedding of</div>
+          <div class="mi-names" id="pvNama">Andi &amp; Sinta</div>
+          <div class="mi-date" id="pvTanggal">Pilih tanggal acara</div>
+          <div class="mi-orn">❦</div>
         </div>
-        <p class="hint" style="font-size:12px;color:#6b7280;">Pratinjau ini mengikuti isian &amp; tema yang kamu pilih.</p>
+        <p style="color:#6b7280;font-size:14px;margin:12px 0 0;" id="pvTempat"></p>
+        <p style="font-style:italic;color:#6b7280;font-size:14px;margin:6px 0 0;" id="pvCerita"></p>
+        <p style="font-size:12px;color:#6b7280;margin:14px 0 0;">Pratinjau ini mengikuti isian &amp; tema yang kamu pilih.</p>
       </div>
     </div>
   </div>
@@ -54,6 +83,7 @@
       <p id="doneText" style="color:#6b7280;"></p>
       <p><a id="doneLink" href="#" target="_blank" rel="noopener" style="word-break:break-all;"></a></p>
       <button class="btn btn-rose" id="btnSalin">Salin Tautan</button>
+      <a class="btn btn-ghost" id="btnWA" href="#" target="_blank" rel="noopener" style="margin-left:8px;background:#dcfce7;border-color:#bbf7d0;color:#166534;">Bagikan ke WhatsApp</a>
       <a class="btn btn-ghost" id="btnLihat" href="#" target="_blank" rel="noopener" style="margin-left:8px;">Lihat Undangan</a>
       <a class="btn btn-ghost" href="dashboard.html" style="margin-left:8px;">Ke Dashboard</a>
     </div>
@@ -63,12 +93,16 @@
 <script src="app.js"></script>
 <script>
 (function () {
-  var s = requireLogin("buat.html");
+  var s = requireLogin("buat.html" + location.search);
   if (!s) return;
   var temaDipilih = "classic";
   var temaList = {};
   var paketAktif = null;
+  var langkah = 1;
   var notice = document.getElementById("notice");
+  var q = new URLSearchParams(location.search);
+  var temaDariUrl = q.get("tema");
+
   api({ action: "mine", email: s.email }).then(function (d) {
     paketAktif = d.paketAktif;
     var pill = document.getElementById("paketPill");
@@ -83,19 +117,8 @@
   }).then(function (d) {
     if (!d) return;
     temaList = d.tema;
-    var pick = document.getElementById("temaPick");
-    pick.innerHTML = paketAktif.tema.map(function (t) {
-      var info = temaList[t];
-      return '<div class="theme-opt' + (t === temaDipilih ? " sel" : "") + '" data-tema="' + t + '">' +
-        '<div class="sw sw-' + t + '"></div><b>' + esc(info.nama) + "</b><br><span style='color:#6b7280;'>" + esc(info.ket) + "</span></div>";
-    }).join("");
-    pick.querySelectorAll(".theme-opt").forEach(function (el) {
-      el.addEventListener("click", function () {
-        temaDipilih = el.getAttribute("data-tema");
-        pick.querySelectorAll(".theme-opt").forEach(function (x) { x.classList.toggle("sel", x === el); });
-        perbaruiPreview();
-      });
-    });
+    if (temaDariUrl && paketAktif.tema.indexOf(temaDariUrl) !== -1) temaDipilih = temaDariUrl;
+    renderTema();
     document.getElementById("step-form").style.display = "block";
     perbaruiPreview();
   }).catch(function (e) {
@@ -104,20 +127,113 @@
     notice.textContent = "Gagal: " + e.message;
   });
 
-  function perbaruiPreview() {
+  function renderTema() {
+    var pick = document.getElementById("temaPick");
+    pick.innerHTML = Object.keys(temaList).map(function (t) {
+      var info = temaList[t];
+      var boleh = paketAktif.tema.indexOf(t) !== -1;
+      var orn = t === "rustic" ? "🌿" : (t === "modern" ? "—" : "❦");
+      return '<div class="theme-opt-big' + (t === temaDipilih ? " sel" : "") + (boleh ? "" : " locked") + '" data-tema="' + t + '">' +
+        '<div class="mini-inv theme-' + t + '">' +
+        '<div class="mi-eyebrow">The Wedding of</div>' +
+        '<div class="mi-names">' + esc(namaPreview()) + '</div>' +
+        '<div class="mi-date">' + esc(tglPreview()) + '</div>' +
+        '<div class="mi-orn">' + orn + '</div></div>' +
+        '<div class="tb"><b>' + esc(info.nama) + "</b>" + esc(info.ket) +
+        (boleh ? "" : '<span class="lock-tag">🔒 Butuh Premium</span>') + "</div></div>";
+    }).join("");
+    pick.querySelectorAll(".theme-opt-big").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var t = el.getAttribute("data-tema");
+        if (paketAktif.tema.indexOf(t) === -1) {
+          notice.style.display = "block";
+          notice.innerHTML = "Tema " + esc(temaList[t].nama) + " ada di paket Premium/Eksklusif. <a href='index.html#harga'>Lihat paket</a>.";
+          return;
+        }
+        notice.style.display = "none";
+        temaDipilih = t;
+        renderTema();
+        perbaruiPreview();
+      });
+    });
+  }
+
+  function namaPreview() {
     var pria = document.getElementById("pria").value.trim() || "Andi";
     var wanita = document.getElementById("wanita").value.trim() || "Sinta";
+    return pria + " & " + wanita;
+  }
+  function tglPreview() {
     var tgl = document.getElementById("tanggal").value;
     var jam = document.getElementById("jam").value;
-    var tempat = document.getElementById("tempat").value.trim();
-    var cerita = document.getElementById("cerita").value.trim();
-    document.getElementById("pvNama").textContent = pria + " & " + wanita;
-    document.getElementById("pvTanggal").textContent = tgl ? fmtTanggal(tgl) + (jam ? " · " + jam : "") : "Pilih tanggal acara";
-    document.getElementById("pvTempat").textContent = tempat;
-    document.getElementById("pvCerita").textContent = cerita ? "“" + cerita + "”" : "";
+    return tgl ? fmtTanggal(tgl) + (jam ? " · " + jam : "") : "Pilih tanggal acara";
+  }
+  function perbaruiPreview() {
+    document.getElementById("pvNama").textContent = namaPreview();
+    document.getElementById("pvTanggal").textContent = tglPreview();
+    document.getElementById("pvTempat").textContent = document.getElementById("tempat").value.trim();
+    document.getElementById("pvCerita").textContent = document.getElementById("cerita").value.trim() ? "“" + document.getElementById("cerita").value.trim() + "”" : "";
+    var box = document.getElementById("previewBox");
+    box.className = "mini-inv theme-" + temaDipilih;
+    var orn = temaDipilih === "rustic" ? "🌿" : (temaDipilih === "modern" ? "—" : "❦");
+    box.querySelector(".mi-orn").textContent = orn;
+    if (langkah === 4) isiReview();
   }
   ["pria", "wanita", "tanggal", "jam", "tempat", "cerita"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", perbaruiPreview);
+  });
+
+  function isiReview() {
+    var t = temaList[temaDipilih] || { nama: temaDipilih };
+    document.getElementById("reviewBox").innerHTML =
+      "<dl><dt>Mempelai</dt><dd>" + esc(namaPreview()) + "</dd>" +
+      "<dt>Tanggal</dt><dd>" + esc(tglPreview()) + "</dd>" +
+      "<dt>Tempat</dt><dd>" + esc(document.getElementById("tempat").value.trim()) + "</dd>" +
+      "<dt>Alamat</dt><dd>" + esc(document.getElementById("alamat").value.trim() || "—") + "</dd>" +
+      "<dt>Tema</dt><dd>" + esc(t.nama) + "</dd>" +
+      "<dt>Cerita</dt><dd>" + esc(document.getElementById("cerita").value.trim() || "—") + "</dd></dl>";
+  }
+
+  function tampilLangkah(n) {
+    langkah = n;
+    document.querySelectorAll(".wizard-step").forEach(function (el) {
+      el.classList.toggle("on", Number(el.getAttribute("data-step")) === n);
+    });
+    document.querySelectorAll("#stepper .st").forEach(function (el) {
+      var m = Number(el.getAttribute("data-n"));
+      el.classList.toggle("on", m === n);
+      el.classList.toggle("done", m < n);
+    });
+    notice.style.display = "none";
+    if (n === 4) isiReview();
+    if (n === 3) renderTema();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function validLangkah(n) {
+    if (n === 1) {
+      if (!document.getElementById("pria").value.trim() || !document.getElementById("wanita").value.trim()) {
+        notice.style.display = "block";
+        notice.textContent = "Isi dulu nama mempelai pria dan wanita.";
+        return false;
+      }
+    }
+    if (n === 2) {
+      if (!document.getElementById("tanggal").value || !document.getElementById("tempat").value.trim()) {
+        notice.style.display = "block";
+        notice.textContent = "Isi dulu tanggal dan tempat acara.";
+        return false;
+      }
+    }
+    return true;
+  }
+  document.querySelectorAll("[data-next]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var n = Number(b.getAttribute("data-next"));
+      if (validLangkah(n - 1)) tampilLangkah(n);
+    });
+  });
+  document.querySelectorAll("[data-prev]").forEach(function (b) {
+    b.addEventListener("click", function () { tampilLangkah(Number(b.getAttribute("data-prev"))); });
   });
 
   document.getElementById("form").addEventListener("submit", function (ev) {
@@ -145,6 +261,7 @@
       var a = document.getElementById("doneLink");
       a.href = url; a.textContent = url;
       document.getElementById("btnLihat").href = url;
+      document.getElementById("btnWA").href = "https://wa.me/?text=" + encodeURIComponent("Undangan pernikahan " + d.invitation.pria + " & " + d.invitation.wanita + " — " + url);
       document.getElementById("btnSalin").addEventListener("click", function () {
         if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { document.getElementById("btnSalin").textContent = "Disalin ✓"; });
         else prompt("Salin tautan undangan:", url);

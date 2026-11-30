@@ -17,6 +17,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var slug = q.get("id") || "";
+  var tamu = (q.get("to") || "").trim();
   var wrap = document.getElementById("wrap");
   if (!slug) {
     wrap.innerHTML = '<div class="container" style="text-align:center;padding:80px 20px;"><h1>Undangan tidak ditemukan</h1><p><a href="index.html">Kembali ke UndanganKu</a></p></div>';
@@ -27,13 +28,23 @@
     var tema = "theme-" + (v.tema || "classic");
     document.title = v.pria + " & " + v.wanita + " — Undangan Pernikahan";
     var tgl = new Date(v.tanggal + "T" + (v.jam || "09:00") + ":00");
+    var mapsUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((v.tempat || "") + " " + (v.alamat || ""));
     wrap.innerHTML =
+      '<div class="cover ' + tema + '" id="cover"><div class="cover-inner">' +
+      '<div class="seal">💌</div>' +
+      '<div class="cv-eyebrow">The Wedding of</div>' +
+      '<div class="cv-names">' + esc(v.pria) + " &amp; " + esc(v.wanita) + "</div>" +
+      '<div class="cv-date">' + esc(fmtTanggal(v.tanggal)) + "</div>" +
+      '<div class="cv-guest">Kepada Yth:<b>' + (tamu ? esc(tamu) : "Tamu Undangan") + "</b>" + (tamu ? "" : "Kamu diundang ke hari bahagia kami.") + "</div>" +
+      '<button class="btn btn-rose" id="btnBuka" type="button">Buka Undangan →</button>' +
+      "</div></div>" +
       '<div class="' + tema + '"><div class="inv">' +
       '<div class="eyebrow">The Wedding of</div>' +
       '<h1 class="names">' + esc(v.pria) + ' <span style="color:var(--gold);">&amp;</span> ' + esc(v.wanita) + "</h1>" +
       (v.cerita ? '<p class="vow">“' + esc(v.cerita) + "”</p>" : "") +
       '<div class="when">' + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · Pukul " + esc(v.jam) + " WIB" : "") + "</div>" +
-      '<div class="box"><b>' + esc(v.tempat) + "</b>" + (v.alamat ? "<br>" + esc(v.alamat) : "") + "</div>" +
+      '<div class="box"><b>' + esc(v.tempat) + "</b>" + (v.alamat ? "<br>" + esc(v.alamat) : "") +
+      '<br><a href="' + mapsUrl + '" target="_blank" rel="noopener" style="font-size:13px;">📍 Lihat Lokasi di Google Maps →</a></div>' +
       '<div class="box"><div class="eyebrow">Menghitung Hari Bahagia</div><div class="countdown" id="cd"></div></div>' +
       '<div class="box"><h3 style="margin-top:0;">Konfirmasi Kehadiran (RSVP)</h3>' +
       '<p id="rsvpCountText" style="font-size:14px;color:#6b7280;">Sudah ' + (v.rsvpCount || 0) + " tamu mengonfirmasi.</p>" +
@@ -57,6 +68,12 @@
       cd.innerHTML = "<div><b>" + d + "</b><span>Hari</span></div><div><b>" + h + "</b><span>Jam</span></div><div><b>" + m + "</b><span>Menit</span></div><div><b>" + s + "</b><span>Detik</span></div>";
     }
     tick(); setInterval(tick, 1000);
+    document.getElementById("btnBuka").addEventListener("click", function () {
+      var cv = document.getElementById("cover");
+      cv.classList.add("open");
+      setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); window.scrollTo(0, 0); }, 650);
+    });
+    if (tamu) document.getElementById("rsNama").value = tamu;
     document.getElementById("rsvpForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
       var btn = document.getElementById("rsBtn");

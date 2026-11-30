@@ -26,6 +26,11 @@
     <div class="card stat"><b id="statRsvp">–</b><span>Total RSVP masuk</span></div>
     <div class="card stat"><b id="statPaket">–</b><span>Paket aktif</span></div>
   </div>
+  <div class="card" style="margin-bottom:20px;">
+    <h3 style="margin-top:0;">Langkah Selanjutnya</h3>
+    <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+    <ul class="checklist" id="checklist"><li>Memuat…</li></ul>
+  </div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
     <a class="btn btn-rose" href="buat.html">+ Buat Undangan Baru</a>
     <a class="btn btn-ghost" href="index.html#harga">Lihat / Ganti Paket</a>
@@ -61,6 +66,23 @@
     }
     document.getElementById("statUnd").textContent = d.invitations.length;
     document.getElementById("statRsvp").textContent = (d.totalRsvp != null ? d.totalRsvp : "—");
+    var langkah = [
+      { done: !!d.paketAktif, j: "Pilih paket", p: d.paketAktif ? "Paket " + d.paketAktif.nama + " aktif." : "Pilih paket dulu untuk membuat undangan.", act: d.paketAktif ? "" : '<a class="btn btn-ghost ck-act" href="index.html#harga">Pilih Paket</a>' },
+      { done: d.invitations.length > 0, j: "Buat undangan pertama", p: d.invitations.length > 0 ? d.invitations.length + " undangan sudah dibuat." : "Isi detail acara dan pilih tema — jadi dalam hitungan menit.", act: d.invitations.length > 0 ? "" : '<a class="btn btn-ghost ck-act" href="buat.html">Buat Undangan</a>' },
+      { done: (d.totalRsvp || 0) > 0, j: "Terima RSVP pertama", p: (d.totalRsvp || 0) > 0 ? (d.totalRsvp || 0) + " tamu sudah konfirmasi." : "Bagikan tautan undangan ke tamu, lalu RSVP akan masuk ke sini.", act: d.invitations.length > 0 ? '<button class="btn btn-ghost ck-act" data-copy="' + publicUrl(d.invitations[0].slug) + '">Salin Tautan</button>' : "" },
+    ];
+    var selesai = langkah.filter(function (x) { return x.done; }).length;
+    document.getElementById("progressBar").style.width = Math.round(selesai / langkah.length * 100) + "%";
+    document.getElementById("checklist").innerHTML = langkah.map(function (x) {
+      return '<li class="' + (x.done ? "done" : "") + '"><span class="ck">' + (x.done ? "✓" : "") + "</span><div><b>" + x.j + "</b><p>" + x.p + "</div>" + x.act + "</li>";
+    }).join("");
+    document.querySelectorAll("#checklist [data-copy]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var u = b.getAttribute("data-copy");
+        if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { b.textContent = "Disalin ✓"; });
+        else prompt("Salin tautan undangan:", u);
+      });
+    });
     var box = document.getElementById("daftar");
     if (!d.invitations.length) {
       box.innerHTML = "<p style='color:#6b7280;'>Belum ada undangan. Klik “Buat Undangan Baru” untuk mulai.</p>";
@@ -68,9 +90,11 @@
     }
     box.innerHTML = d.invitations.map(function (v) {
       var url = publicUrl(v.slug);
+      var wa = "https://wa.me/?text=" + encodeURIComponent("Undangan pernikahan " + v.pria + " & " + v.wanita + " — " + url);
       return '<div class="inv-row"><div class="meta"><b>' + esc(v.pria) + " &amp; " + esc(v.wanita) + "</b>" +
         "<span>" + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + " · Tema " + esc(v.tema) + "</span></div>" +
         '<a class="btn btn-ghost" href="' + url + '" target="_blank" rel="noopener">Lihat</a>' +
+        '<a class="btn btn-ghost" href="' + wa + '" target="_blank" rel="noopener" style="background:#dcfce7;border-color:#bbf7d0;color:#166534;">WhatsApp</a>' +
         '<button class="btn btn-rose" data-url="' + url + '">Salin Tautan</button></div>';
     }).join("");
     box.querySelectorAll("[data-url]").forEach(function (b) {

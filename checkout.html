@@ -13,6 +13,11 @@
 </div></nav>
 <main class="container" style="max-width:720px;padding-top:40px;padding-bottom:64px;">
   <h1 style="font-size:28px;">Checkout</h1>
+  <div class="flow-steps">
+    <div class="fs done">✓ 1. Pilih Paket</div>
+    <div class="fs on">2. Pembayaran</div>
+    <div class="fs">3. Buat Undangan</div>
+  </div>
   <div class="notice" id="notice" style="display:none;"></div>
   <div id="step-order">
     <div class="card" id="ringkasan"><p style="color:#6b7280;">Memuat paket…</p></div>
@@ -26,6 +31,7 @@
         <div class="field"><label>CVC</label><input value="123" readonly></div>
       </div>
       <button class="btn btn-rose btn-block" id="btnBayar">Bayar (Demo)</button>
+      <div class="trust-row"><span>🔒 Demo — tanpa uang sungguhan</span><span>✓ Paket aktif langsung</span><span>✓ Data di Google Sheets</span></div>
       <div class="status" id="status"></div>
     </div>
   </div>
