@@ -79,12 +79,23 @@
       });
       box.querySelectorAll("[data-hapus]").forEach(function (b) {
         b.addEventListener("click", function () {
+          if (b.getAttribute("data-arsip") !== "ya") {
+            b.setAttribute("data-arsip", "ya");
+            b.textContent = "Yakin? Klik lagi";
+            setTimeout(function () {
+              if (b.isConnected && b.getAttribute("data-arsip") === "ya") {
+                b.removeAttribute("data-arsip");
+                b.textContent = "Hapus";
+              }
+            }, 5000);
+            return;
+          }
           var nama = b.getAttribute("data-hapus");
-          if (!confirm("Hapus tamu “" + nama + "” dari daftar?")) return;
           b.disabled = true;
+          b.textContent = "Menghapus…";
           api({ action: "hapusTamu", email: s.email, id: invId, nama: nama })
             .then(muat)
-            .catch(function (e) { b.disabled = false; alert("Gagal: " + e.message); });
+            .catch(function (e) { b.disabled = false; b.removeAttribute("data-arsip"); b.textContent = "Hapus"; document.getElementById("status").textContent = "Gagal: " + e.message; });
         });
       });
     }).catch(function (e) {

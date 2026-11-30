@@ -38,6 +38,7 @@
   <div class="card">
     <h3 style="margin-top:0;">Undangan Saya</h3>
     <div id="daftar"><p style="color:#6b7280;">Memuat…</p></div>
+    <div class="status" id="hapusStatus"></div>
   </div>
 </main>
 <footer>UndanganKu — demo SaaS undangan pernikahan</footer>
@@ -109,11 +110,28 @@
     });
     box.querySelectorAll("[data-hapus]").forEach(function (b) {
       b.addEventListener("click", function () {
-        var id = b.getAttribute("data-hapus");
-        if (!confirm("Hapus undangan ini beserta semua RSVP dan daftar tamunya? Tindakan ini tidak bisa dibatalkan.")) return;
+        if (b.getAttribute("data-arsip") !== "ya") {
+          b.setAttribute("data-arsip", "ya");
+          b.textContent = "Yakin hapus? Klik lagi";
+          b.style.background = "#fef2f2";
+          setTimeout(function () {
+            if (b.isConnected && b.getAttribute("data-arsip") === "ya") {
+              b.removeAttribute("data-arsip");
+              b.textContent = "🗑️ Hapus";
+              b.style.background = "";
+            }
+          }, 5000);
+          return;
+        }
         b.disabled = true; b.textContent = "Menghapus…";
-        api({ action: "delete", email: s.email, id: id }).then(function () { location.reload(); })
-          .catch(function (e) { b.disabled = false; b.textContent = "🗑️ Hapus"; alert("Gagal menghapus: " + e.message); });
+        api({ action: "delete", email: s.email, id: b.getAttribute("data-hapus") }).then(function () { location.reload(); })
+          .catch(function (e) {
+            b.disabled = false;
+            b.removeAttribute("data-arsip");
+            b.textContent = "🗑️ Hapus";
+            b.style.background = "";
+            document.getElementById("hapusStatus").textContent = "Gagal menghapus: " + e.message;
+          });
       });
     });
   }).catch(function (e) {
