@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in Tamu — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+</div></nav>
+<main class="container" style="padding-top:40px;padding-bottom:64px;max-width:560px;">
+  <div class="card" style="text-align:center;" id="kartu">
+    <p style="color:#6b7280;">Memuat data check-in…</p>
+  </div>
+  <p style="text-align:center;font-size:12px;color:#6b7280;">Check-in QR UndanganKu — tunjukkan kode QR ini di pintu masuk, petugas memindai lalu menandai kehadiranmu.</p>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = q.get("id") || "";
+  var t = q.get("t") || "";
+  var kartu = document.getElementById("kartu");
+  function fmtWaktu(s) {
+    // "yyyy-MM-dd HH:mm" -> "30 Nov 2026, 14.32 WIB"
+    if (!s) return "";
+    var p = s.split(" ");
+    if (p.length < 2) return s;
+    var d = new Date(p[0] + "T00:00:00");
+    if (isNaN(d)) return s;
+    return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) + ", " + p[1].replace(":", ".") + " WIB";
+  }
+  function tampilSudah(d) {
+    var v = d.invitation, tm = d.tamu;
+    kartu.innerHTML =
+      '<div style="font-size:44px;">✅</div>' +
+      '<h1 style="margin:8px 0 4px;">Selamat datang, ' + esc(tm.nama) + '!</h1>' +
+      '<p style="color:#6b7280;margin:0 0 6px;">' + esc(v.pria) + " &amp; " + esc(v.wanita) + " · " + esc(fmtTanggal(v.tanggal)) + "</p>" +
+      '<p style="font-size:15px;margin:0;">Kamu sudah check-in' + (tm.waktuHadir ? " pukul <b>" + esc(fmtWaktu(tm.waktuHadir)) + "</b>" : "") + ".</p>" +
+      '<p style="margin:16px 0 0;"><a class="btn btn-ghost" href="undangan.html?id=' + esc(v.slug) + '">Lihat Undangan →</a></p>';
+  }
+  function tampilBelum(d) {
+    var v = d.invitation, tm = d.tamu;
+    kartu.innerHTML =
+      '<div style="font-size:44px;">🎉</div>' +
+      '<h1 style="margin:8px 0 4px;">Halo, ' + esc(tm.nama) + '!</h1>' +
+      '<p style="color:#6b7280;margin:0 0 6px;">' + esc(v.pria) + " &amp; " + esc(v.wanita) + " · " + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · Pukul " + esc(v.jam) + " WIB" : "") + "</p>" +
+      '<p style="font-size:15px;margin:0 0 16px;">' + esc(v.tempat) + "</p>" +
+      '<button class="btn btn-rose btn-block" id="btnHadir" type="button" style="font-size:17px;padding:14px;">✓ Tandai Hadir</button>' +
+      '<div class="status" id="status"></div>';
+    document.getElementById("btnHadir").addEventListener("click", function () {
+      var b = document.getElementById("btnHadir");
+      b.disabled = true;
+      b.textContent = "Menyimpan…";
+      api({ action: "checkin", id: id, t: t, tandai: 1 }).then(function (d2) {
+        tampilSudah(d2);
+      }).catch(function (e) {
+        b.disabled = false;
+        b.textContent = "✓ Tandai Hadir";
+        document.getElementById("status").textContent = "Gagal: " + e.message;
+      });
+    });
+  }
+  if (!id || !t) {
+    kartu.innerHTML = '<div style="font-size:44px;">⚠️</div><h1 style="margin:8px 0 4px;">Kode tidak lengkap</h1>' +
+      '<p style="color:#6b7280;">Tautan check-in ini tidak membawa kode tamu. Minta tautan/QR yang benar dari mempelai.</p>';
+    return;
+  }
+  api({ action: "checkin", id: id, t: t }).then(function (d) {
+    if (d.tamu.hadir) tampilSudah(d);
+    else tampilBelum(d);
+  }).catch(function (e) {
+    kartu.innerHTML = '<div style="font-size:44px;">🔍</div><h1 style="margin:8px 0 4px;">Kode tidak ditemukan</h1>' +
+      '<p style="color:#6b7280;">' + esc(e.message || "Kode check-in ini tidak cocok dengan undangan mana pun.") + '</p>' +
+      '<p><a href="index.html">Kembali ke UndanganKu</a></p>';
+  });
+})();
+</script>
+</body>
+</html>

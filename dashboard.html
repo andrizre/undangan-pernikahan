@@ -93,7 +93,7 @@
       var url = publicUrl(v.slug);
       var wa = "https://wa.me/?text=" + encodeURIComponent("Undangan pernikahan " + v.pria + " & " + v.wanita + " — " + url);
       return '<div class="inv-row"><div class="meta"><b>' + esc(v.pria) + " &amp; " + esc(v.wanita) + "</b>" +
-        "<span>" + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + " · Tema " + esc(v.tema) + "</span></div>" +
+        "<span>" + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + " · Tema " + esc(v.tema) + (v.totalTamu ? " · ✅ Check-in " + (v.hadirCount || 0) + "/" + v.totalTamu : "") + "</span></div>" +
         '<a class="btn btn-ghost" href="' + url + '" target="_blank" rel="noopener">Lihat</a>' +
         '<a class="btn btn-ghost" href="buat.html?edit=' + v.slug + '">✏️ Edit</a>' +
         '<a class="btn btn-ghost" href="tamu.html?inv=' + v.id + '">👥 Tamu</a>' +
