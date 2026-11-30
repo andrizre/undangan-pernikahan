@@ -29,7 +29,7 @@ Undangan tayang sebagai halaman publik dengan hitung mundur & RSVP.
 
 ## Tautan
 
-- Website: https://undangan-pernikahan.vercel.app (ganti setelah deploy)
+- Website: https://undangan-pernikahan-sandy-ten.vercel.app
 - Spreadsheet data: https://docs.google.com/spreadsheets/d/17oDhk6hmSiUfAy6nnn1WiSrVWKd3h3_wUkDOFbJd9Xk/edit
 - Backend: Apps Script "Undangan Pernikahan API"
   (`~/workspace/undangan-api/`, Web App v2)
