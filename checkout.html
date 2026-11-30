@@ -40,7 +40,7 @@
       <div style="font-size:44px;">🎉</div>
       <h2 style="margin:8px 0;">Pembayaran Demo Berhasil!</h2>
       <p id="doneText" style="color:#6b7280;"></p>
-      <a class="btn btn-rose" href="buat.html">Buat Undangan Saya →</a>
+      <a class="btn btn-rose" id="btnLanjut" href="buat.html">Buat Undangan Saya →</a>
       <a class="btn btn-ghost" href="dashboard.html" style="margin-left:8px;">Ke Dashboard</a>
     </div>
   </div>
@@ -53,6 +53,8 @@
   if (!s) return;
   var q = new URLSearchParams(location.search);
   var paketId = q.get("paket") || "premium";
+  var nextUrl = q.get("next") || "buat.html";
+  if (nextUrl.indexOf("http") === 0 || nextUrl.indexOf("//") === 0) nextUrl = "buat.html";
   var order = null;
   var notice = document.getElementById("notice");
   api({ action: "packages" }).then(function (d) {
@@ -81,6 +83,7 @@
       api({ action: "pay", order: order.id }).then(function (d) {
         document.getElementById("step-order").style.display = "none";
         document.getElementById("step-done").style.display = "block";
+        document.getElementById("btnLanjut").href = nextUrl;
         document.getElementById("doneText").textContent =
           "Paket " + d.paketAktif.nama + " sudah aktif untuk " + s.email +
           ". Sekarang kamu bisa membuat undangan (kuota: " + (d.paketAktif.maksUndangan || "tanpa batas") + ").";

@@ -98,28 +98,67 @@
   var temaDipilih = "classic";
   var temaList = {};
   var paketAktif = null;
+  var undanganSaya = [];
   var langkah = 1;
   var notice = document.getElementById("notice");
   var q = new URLSearchParams(location.search);
   var temaDariUrl = q.get("tema");
+  var DRAFT_KEY = "undanganku_draft_" + s.email;
 
+  function temaBoleh(t) {
+    return paketAktif ? paketAktif.tema.indexOf(t) !== -1 : t === "classic";
+  }
+  function simpanDraf() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        pria: document.getElementById("pria").value,
+        wanita: document.getElementById("wanita").value,
+        tanggal: document.getElementById("tanggal").value,
+        jam: document.getElementById("jam").value,
+        tempat: document.getElementById("tempat").value,
+        alamat: document.getElementById("alamat").value,
+        cerita: document.getElementById("cerita").value,
+        tema: temaDipilih,
+      }));
+    } catch (e) {}
+  }
+  function pulihkanDraf() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (!d) return false;
+      ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita"].forEach(function (id) {
+        if (d[id] != null) document.getElementById(id).value = d[id];
+      });
+      if (d.tema && temaList[d.tema]) temaDipilih = d.tema;
+      return true;
+    } catch (e) { return false; }
+  }
+  function hapusDraf() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+
+  var drafDipulihkan = false;
   api({ action: "mine", email: s.email }).then(function (d) {
     paketAktif = d.paketAktif;
+    undanganSaya = d.invitations || [];
     var pill = document.getElementById("paketPill");
     if (!paketAktif) {
-      pill.textContent = "Belum ada paket";
+      pill.textContent = "Belum ada paket — isi dulu, bayar saat terbitkan";
       notice.style.display = "block";
-      notice.innerHTML = "Kamu belum punya paket aktif. <a href='index.html#harga'>Pilih paket</a> dulu (pembayaran demo) untuk membuat undangan.";
-      return;
+      notice.innerHTML = "Kamu bisa mengisi undangan dulu. Pembayaran (demo) baru diperlukan saat kamu klik <b>Terbitkan Undangan</b> — isianmu tersimpan otomatis sebagai draf.";
+    } else {
+      pill.textContent = "Paket " + paketAktif.nama + " aktif";
     }
-    pill.textContent = "Paket " + paketAktif.nama + " aktif";
     return api({ action: "packages" });
   }).then(function (d) {
     if (!d) return;
     temaList = d.tema;
-    if (temaDariUrl && paketAktif.tema.indexOf(temaDariUrl) !== -1) temaDipilih = temaDariUrl;
+    drafDipulihkan = pulihkanDraf();
+    if (temaDariUrl && temaList[temaDariUrl]) temaDipilih = temaDariUrl;
     renderTema();
     document.getElementById("step-form").style.display = "block";
+    if (drafDipulihkan && paketAktif) {
+      notice.style.display = "block";
+      notice.textContent = "Draf terakhirmu dipulihkan — lanjutkan dan klik Terbitkan Undangan saat sudah siap.";
+    }
     perbaruiPreview();
   }).catch(function (e) {
     notice.style.display = "block";
@@ -131,27 +170,27 @@
     var pick = document.getElementById("temaPick");
     pick.innerHTML = Object.keys(temaList).map(function (t) {
       var info = temaList[t];
-      var boleh = paketAktif.tema.indexOf(t) !== -1;
+      var boleh = temaBoleh(t);
       var orn = t === "rustic" ? "🌿" : (t === "modern" ? "—" : "❦");
-      return '<div class="theme-opt-big' + (t === temaDipilih ? " sel" : "") + (boleh ? "" : " locked") + '" data-tema="' + t + '">' +
+      return '<div class="theme-opt-big' + (t === temaDipilih ? " sel" : "") + '" data-tema="' + t + '">' +
         '<div class="mini-inv theme-' + t + '">' +
         '<div class="mi-eyebrow">The Wedding of</div>' +
         '<div class="mi-names">' + esc(namaPreview()) + '</div>' +
         '<div class="mi-date">' + esc(tglPreview()) + '</div>' +
         '<div class="mi-orn">' + orn + '</div></div>' +
         '<div class="tb"><b>' + esc(info.nama) + "</b>" + esc(info.ket) +
-        (boleh ? "" : '<span class="lock-tag">🔒 Butuh Premium</span>') + "</div></div>";
+        (boleh ? "" : '<span class="lock-tag">Termasuk Premium</span>') + "</div></div>";
     }).join("");
     pick.querySelectorAll(".theme-opt-big").forEach(function (el) {
       el.addEventListener("click", function () {
         var t = el.getAttribute("data-tema");
-        if (paketAktif.tema.indexOf(t) === -1) {
-          notice.style.display = "block";
-          notice.innerHTML = "Tema " + esc(temaList[t].nama) + " ada di paket Premium/Eksklusif. <a href='index.html#harga'>Lihat paket</a>.";
-          return;
-        }
-        notice.style.display = "none";
         temaDipilih = t;
+        if (!temaBoleh(t)) {
+          notice.style.display = "block";
+          notice.innerHTML = "Tema " + esc(temaList[t].nama) + " termasuk paket Premium — kamu akan diarahkan ke pembayaran (demo) saat menerbitkan undangan ini.";
+        } else {
+          notice.style.display = "none";
+        }
         renderTema();
         perbaruiPreview();
       });
@@ -177,6 +216,7 @@
     box.className = "mini-inv theme-" + temaDipilih;
     var orn = temaDipilih === "rustic" ? "🌿" : (temaDipilih === "modern" ? "—" : "❦");
     box.querySelector(".mi-orn").textContent = orn;
+    simpanDraf();
     if (langkah === 4) isiReview();
   }
   ["pria", "wanita", "tanggal", "jam", "tempat", "cerita"].forEach(function (id) {
@@ -194,6 +234,18 @@
       "<dt>Cerita</dt><dd>" + esc(document.getElementById("cerita").value.trim() || "—") + "</dd></dl>";
   }
 
+  function cekKuota() {
+    var btn = document.getElementById("btnBuat");
+    if (paketAktif && paketAktif.maksUndangan && undanganSaya.length >= paketAktif.maksUndangan) {
+      btn.disabled = true;
+      notice.style.display = "block";
+      notice.innerHTML = "Kuota undangan paket " + esc(paketAktif.nama) + " sudah habis (" + undanganSaya.length + "/" + paketAktif.maksUndangan + "). <a href='index.html#harga'>Upgrade paket</a> untuk menerbitkan undangan ini — drafmu tetap tersimpan.";
+      return false;
+    }
+    btn.disabled = false;
+    return true;
+  }
+
   function tampilLangkah(n) {
     langkah = n;
     document.querySelectorAll(".wizard-step").forEach(function (el) {
@@ -205,7 +257,19 @@
       el.classList.toggle("done", m < n);
     });
     notice.style.display = "none";
-    if (n === 4) isiReview();
+    if (n === 4) {
+      isiReview();
+      var perluBayar = !paketAktif || !temaBoleh(temaDipilih);
+      document.getElementById("btnBuat").textContent = perluBayar ? "✨ Terbitkan Undangan — Bayar (Demo)" : "✨ Terbitkan Undangan";
+      cekKuota();
+      if (!paketAktif) {
+        notice.style.display = "block";
+        notice.innerHTML = "Belum ada paket aktif — klik Terbitkan Undangan untuk lanjut ke pembayaran demo. Isianmu sudah tersimpan sebagai draf.";
+      } else if (!temaBoleh(temaDipilih)) {
+        notice.style.display = "block";
+        notice.innerHTML = "Tema " + esc((temaList[temaDipilih] || {}).nama || temaDipilih) + " termasuk paket Premium — klik Terbitkan Undangan untuk upgrade (demo). Drafmu tetap tersimpan.";
+      }
+    }
     if (n === 3) renderTema();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -238,6 +302,14 @@
 
   document.getElementById("form").addEventListener("submit", function (ev) {
     ev.preventDefault();
+    var perluBayar = !paketAktif || !temaBoleh(temaDipilih);
+    if (perluBayar) {
+      simpanDraf();
+      var paketPerlu = temaDipilih === "classic" ? "basic" : "premium";
+      location.href = "checkout.html?paket=" + paketPerlu + "&next=" + encodeURIComponent("buat.html");
+      return;
+    }
+    if (!cekKuota()) return;
     var btn = document.getElementById("btnBuat");
     btn.disabled = true;
     document.getElementById("status").textContent = "Membuat undangan…";
@@ -253,6 +325,7 @@
       tema: temaDipilih,
     };
     api(params).then(function (d) {
+      hapusDraf();
       var url = publicUrl(d.invitation.slug);
       document.getElementById("step-form").style.display = "none";
       document.getElementById("step-done").style.display = "block";
