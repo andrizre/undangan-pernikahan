@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelola Tamu — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links"><a href="dashboard.html">Dashboard</a><a href="buat.html">Buat Undangan</a></div>
+</div></nav>
+<main class="container" style="padding-top:32px;padding-bottom:64px;">
+  <h1 style="font-size:28px;margin:0 0 6px;" id="judul">Kelola Tamu</h1>
+  <p style="color:#6b7280;margin:0 0 20px;" id="subjudul">Memuat…</p>
+  <div class="notice" id="notice" style="display:none;"></div>
+  <div class="card" style="margin-bottom:20px;">
+    <h3 style="margin-top:0;">Tambah Tamu</h3>
+    <p style="color:#6b7280;font-size:14px;">Setiap tamu mendapat tautan personal — sampul undangan akan menyapa namanya.</p>
+    <form id="formTamu" style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input id="namaTamu" maxlength="80" placeholder="Nama tamu, cth: Budi Santoso" required style="flex:1;min-width:200px;">
+      <button class="btn btn-rose" type="submit" id="btnTambah">+ Tambah</button>
+    </form>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <h3 style="margin:0;">Daftar Tamu (<span id="jmlTamu">0</span>)</h3>
+      <button class="btn btn-ghost" id="btnSalinSemua" type="button" style="background:#dcfce7;border-color:#bbf7d0;color:#166534;">Salin Semua untuk WhatsApp</button>
+    </div>
+    <div id="daftar" style="margin-top:12px;"><p style="color:#6b7280;">Memuat…</p></div>
+  </div>
+  <p style="margin-top:16px;"><a href="dashboard.html">← Kembali ke Dashboard</a></p>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var s = requireLogin("tamu.html" + location.search);
+  if (!s) return;
+  var q = new URLSearchParams(location.search);
+  var invId = q.get("inv") || "";
+  var inv = null;
+  var daftarTamu = [];
+  var notice = document.getElementById("notice");
+  if (!invId) {
+    notice.style.display = "block";
+    notice.classList.add("err");
+    notice.textContent = "Undangan tidak dipilih. Buka halaman ini dari tombol “Tamu” di dashboard.";
+    return;
+  }
+  function muat() {
+    api({ action: "tamu", email: s.email, id: invId }).then(function (d) {
+      inv = d.invitation;
+      daftarTamu = d.tamu || [];
+      document.getElementById("judul").textContent = "Tamu — " + inv.pria + " & " + inv.wanita;
+      document.getElementById("subjudul").textContent = fmtTanggal(inv.tanggal) + " · " + inv.tempat + " · Tema " + inv.tema;
+      document.getElementById("jmlTamu").textContent = daftarTamu.length;
+      var box = document.getElementById("daftar");
+      if (!daftarTamu.length) {
+        box.innerHTML = "<p style='color:#6b7280;'>Belum ada tamu. Tambahkan nama di atas.</p>";
+        return;
+      }
+      var base = publicUrl(inv.slug);
+      box.innerHTML = daftarTamu.map(function (t) {
+        var link = base + "&to=" + encodeURIComponent(t.nama);
+        return '<div class="inv-row"><div class="meta"><b>' + esc(t.nama) + '</b>' +
+          '<span style="word-break:break-all;">' + esc(link) + '</span></div>' +
+          '<button class="btn btn-rose" data-salin="' + esc(link) + '">Salin Tautan</button>' +
+          '<button class="btn btn-ghost" data-hapus="' + esc(t.nama) + '" style="color:#991b1b;border-color:#fecaca;">Hapus</button></div>';
+      }).join("");
+      box.querySelectorAll("[data-salin]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var u = b.getAttribute("data-salin");
+          if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { b.textContent = "Disalin ✓"; });
+          else prompt("Salin tautan tamu:", u);
+        });
+      });
+      box.querySelectorAll("[data-hapus]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var nama = b.getAttribute("data-hapus");
+          if (!confirm("Hapus tamu “" + nama + "” dari daftar?")) return;
+          b.disabled = true;
+          api({ action: "hapusTamu", email: s.email, id: invId, nama: nama })
+            .then(muat)
+            .catch(function (e) { b.disabled = false; alert("Gagal: " + e.message); });
+        });
+      });
+    }).catch(function (e) {
+      notice.style.display = "block";
+      notice.classList.add("err");
+      notice.textContent = "Gagal: " + e.message;
+    });
+  }
+  document.getElementById("formTamu").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var nama = document.getElementById("namaTamu").value.trim();
+    if (!nama) return;
+    var btn = document.getElementById("btnTambah");
+    btn.disabled = true;
+    document.getElementById("status").textContent = "Menambahkan…";
+    api({ action: "tambahTamu", email: s.email, id: invId, nama: nama }).then(function () {
+      document.getElementById("namaTamu").value = "";
+      document.getElementById("status").textContent = "";
+      btn.disabled = false;
+      muat();
+    }).catch(function (e) {
+      btn.disabled = false;
+      document.getElementById("status").textContent = "Gagal: " + e.message;
+    });
+  });
+  document.getElementById("btnSalinSemua").addEventListener("click", function () {
+    if (!inv || !daftarTamu.length) return;
+    var base = publicUrl(inv.slug);
+    var teks = "Undangan pernikahan " + inv.pria + " & " + inv.wanita + " — " + fmtTanggal(inv.tanggal) + "\n\n" +
+      daftarTamu.map(function (t) { return t.nama + ": " + base + "&to=" + encodeURIComponent(t.nama); }).join("\n");
+    var b = document.getElementById("btnSalinSemua");
+    if (navigator.clipboard) navigator.clipboard.writeText(teks).then(function () { b.textContent = "Disalin ✓"; setTimeout(function () { b.textContent = "Salin Semua untuk WhatsApp"; }, 2000); });
+    else prompt("Salin daftar tamu:", teks);
+  });
+  muat();
+})();
+</script>
+</body>
+</html>

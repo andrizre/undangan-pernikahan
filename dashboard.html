@@ -62,7 +62,7 @@
       statPaket.textContent = "—";
       var n = document.getElementById("notice");
       n.style.display = "block";
-      n.innerHTML = "Kamu belum punya paket aktif. <a href='index.html#harga'>Pilih paket</a> dulu untuk membuat undangan (pembayaran demo).";
+      n.innerHTML = "Kamu belum punya paket aktif. Kamu tetap bisa mengisi undangan — pembayaran (demo) baru diperlukan saat menerbitkan.";
     }
     document.getElementById("statUnd").textContent = d.invitations.length;
     document.getElementById("statRsvp").textContent = (d.totalRsvp != null ? d.totalRsvp : "—");
@@ -94,6 +94,9 @@
       return '<div class="inv-row"><div class="meta"><b>' + esc(v.pria) + " &amp; " + esc(v.wanita) + "</b>" +
         "<span>" + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + " · Tema " + esc(v.tema) + "</span></div>" +
         '<a class="btn btn-ghost" href="' + url + '" target="_blank" rel="noopener">Lihat</a>' +
+        '<a class="btn btn-ghost" href="buat.html?edit=' + v.slug + '">✏️ Edit</a>' +
+        '<a class="btn btn-ghost" href="tamu.html?inv=' + v.id + '">👥 Tamu</a>' +
+        '<button class="btn btn-ghost" data-hapus="' + v.id + '" style="color:#991b1b;border-color:#fecaca;">🗑️ Hapus</button>' +
         '<a class="btn btn-ghost" href="' + wa + '" target="_blank" rel="noopener" style="background:#dcfce7;border-color:#bbf7d0;color:#166534;">WhatsApp</a>' +
         '<button class="btn btn-rose" data-url="' + url + '">Salin Tautan</button></div>';
     }).join("");
@@ -102,6 +105,15 @@
         var u = b.getAttribute("data-url");
         if (navigator.clipboard) navigator.clipboard.writeText(u).then(function () { b.textContent = "Disalin ✓"; });
         else { prompt("Salin tautan undangan:", u); }
+      });
+    });
+    box.querySelectorAll("[data-hapus]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-hapus");
+        if (!confirm("Hapus undangan ini beserta semua RSVP dan daftar tamunya? Tindakan ini tidak bisa dibatalkan.")) return;
+        b.disabled = true; b.textContent = "Menghapus…";
+        api({ action: "delete", email: s.email, id: id }).then(function () { location.reload(); })
+          .catch(function (e) { b.disabled = false; b.textContent = "🗑️ Hapus"; alert("Gagal menghapus: " + e.message); });
       });
     });
   }).catch(function (e) {

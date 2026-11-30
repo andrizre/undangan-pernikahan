@@ -12,7 +12,7 @@
   <div class="nav-links"><a href="dashboard.html">Dashboard</a><a href="index.html#harga">Paket</a></div>
 </div></nav>
 <main class="container" style="padding-top:32px;padding-bottom:64px;">
-  <h1 style="font-size:28px;margin:0 0 6px;">Buat Undangan Pernikahan</h1>
+  <h1 style="font-size:28px;margin:0 0 6px;" id="judulForm">Buat Undangan Pernikahan</h1>
   <p style="color:#6b7280;margin:0 0 20px;">Empat langkah singkat — pratinjau di kanan langsung mengikuti. <span class="pill" id="paketPill">Memuat paket…</span></p>
   <div class="notice" id="notice" style="display:none;"></div>
   <div id="step-form" style="display:none;">
@@ -44,6 +44,16 @@
           <div class="field"><label>Alamat lengkap</label><input id="alamat" maxlength="200" placeholder="cth: Jl. Merdeka No. 10, Jakarta Selatan"></div>
           <div class="field"><label>Cerita singkat (maks 500 karakter)</label>
             <textarea id="cerita" maxlength="500" placeholder="cth: Dua hati, satu tujuan — kami menanti kehadiranmu di hari bahagia kami."></textarea></div>
+          <div style="border-top:1px solid #e5e7eb;margin-top:18px;padding-top:14px;">
+            <h4 style="margin:0 0 4px;">💝 Amplop Digital (opsional)</h4>
+            <p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Tamu bisa mengirim tanda kasih lewat transfer atau QRIS.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="field"><label>Bank / e-wallet</label><select id="bank"><option value="">— Tidak pakai —</option><option>BCA</option><option>BRI</option><option>Mandiri</option><option>BNI</option><option>CIMB Niaga</option><option>DANA</option><option>GoPay</option><option>OVO</option></select></div>
+              <div class="field"><label>Nomor rekening / akun</label><input id="rekening" maxlength="40" placeholder="cth: 1234567890"></div>
+            </div>
+            <div class="field"><label>Atas nama</label><input id="atasNama" maxlength="80" placeholder="cth: Andi Pratama"></div>
+            <div class="field"><label>URL gambar QRIS (opsional)</label><input id="qrisUrl" maxlength="500" placeholder="https://…/qris.png — tempel tautan gambar QRIS kamu"></div>
+          </div>
           <div class="wizard-nav"><button class="btn btn-ghost" type="button" data-prev="1">← Kembali</button><button class="btn btn-rose" type="button" data-next="3">Lanjut: Pilih Tema →</button></div>
         </div>
         <!-- Langkah 3: Tema -->
@@ -79,7 +89,7 @@
   <div id="step-done" style="display:none;">
     <div class="card" style="text-align:center;max-width:560px;margin:0 auto;">
       <div style="font-size:44px;">💍</div>
-      <h2 style="margin:8px 0;">Undanganmu sudah jadi!</h2>
+      <h2 style="margin:8px 0;" id="doneTitle">Undanganmu sudah jadi!</h2>
       <p id="doneText" style="color:#6b7280;"></p>
       <p><a id="doneLink" href="#" target="_blank" rel="noopener" style="word-break:break-all;"></a></p>
       <button class="btn btn-rose" id="btnSalin">Salin Tautan</button>
@@ -103,7 +113,9 @@
   var notice = document.getElementById("notice");
   var q = new URLSearchParams(location.search);
   var temaDariUrl = q.get("tema");
-  var DRAFT_KEY = "undanganku_draft_" + s.email;
+  var editSlug = q.get("edit");
+  var editId = null;
+  var DRAFT_KEY = editSlug ? "undanganku_draft_edit_" + editSlug : "undanganku_draft_" + s.email;
 
   function temaBoleh(t) {
     return paketAktif ? paketAktif.tema.indexOf(t) !== -1 : t === "classic";
@@ -118,6 +130,10 @@
         tempat: document.getElementById("tempat").value,
         alamat: document.getElementById("alamat").value,
         cerita: document.getElementById("cerita").value,
+        bank: document.getElementById("bank").value,
+        rekening: document.getElementById("rekening").value,
+        atasNama: document.getElementById("atasNama").value,
+        qrisUrl: document.getElementById("qrisUrl").value,
         tema: temaDipilih,
         langkah: langkah,
       }));
@@ -127,7 +143,7 @@
     try {
       var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
       if (!d) return false;
-      ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita"].forEach(function (id) {
+      ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita", "bank", "rekening", "atasNama", "qrisUrl"].forEach(function (id) {
         if (d[id] != null) document.getElementById(id).value = d[id];
       });
       if (d.tema && temaList[d.tema]) temaDipilih = d.tema;
@@ -138,6 +154,9 @@
   function hapusDraf() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
 
   var drafDipulihkan = false;
+  var editPromise = editSlug
+    ? api({ action: "invitation", id: editSlug }).then(function (d) { return d.invitation; }).catch(function () { return null; })
+    : Promise.resolve(null);
   api({ action: "mine", email: s.email }).then(function (d) {
     paketAktif = d.paketAktif;
     undanganSaya = d.invitations || [];
@@ -153,6 +172,24 @@
   }).then(function (d) {
     if (!d) return;
     temaList = d.tema;
+    return editPromise;
+  }).then(function (inv) {
+    if (editSlug) {
+      var milik = undanganSaya.filter(function (x) { return x.slug === editSlug; })[0];
+      if (!inv || !milik) {
+        notice.style.display = "block";
+        notice.classList.add("err");
+        notice.textContent = "Undangan yang mau diedit tidak ditemukan atau bukan milikmu.";
+        return;
+      }
+      editId = inv.id;
+      document.getElementById("judulForm").textContent = "Edit Undangan";
+      ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita", "bank", "rekening", "atasNama", "qrisUrl"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && inv[id] != null) el.value = inv[id];
+      });
+      if (inv.tema) temaDipilih = inv.tema;
+    }
     drafDipulihkan = pulihkanDraf();
     if (temaDariUrl && temaList[temaDariUrl]) temaDipilih = temaDariUrl;
     renderTema();
@@ -223,7 +260,7 @@
     simpanDraf();
     if (langkah === 4) isiReview();
   }
-  ["pria", "wanita", "tanggal", "jam", "tempat", "cerita"].forEach(function (id) {
+  ["pria", "wanita", "tanggal", "jam", "tempat", "alamat", "cerita", "bank", "rekening", "atasNama", "qrisUrl"].forEach(function (id) {
     document.getElementById(id).addEventListener("input", perbaruiPreview);
   });
 
@@ -235,11 +272,20 @@
       "<dt>Tempat</dt><dd>" + esc(document.getElementById("tempat").value.trim()) + "</dd>" +
       "<dt>Alamat</dt><dd>" + esc(document.getElementById("alamat").value.trim() || "—") + "</dd>" +
       "<dt>Tema</dt><dd>" + esc(t.nama) + "</dd>" +
-      "<dt>Cerita</dt><dd>" + esc(document.getElementById("cerita").value.trim() || "—") + "</dd></dl>";
+      "<dt>Cerita</dt><dd>" + esc(document.getElementById("cerita").value.trim() || "—") + "</dd>" +
+      "<dt>Amplop Digital</dt><dd>" + esc(amplopReview()) + "</dd></dl>";
+  }
+  function amplopReview() {
+    var bank = document.getElementById("bank").value;
+    var rek = document.getElementById("rekening").value.trim();
+    var an = document.getElementById("atasNama").value.trim();
+    if (!bank || !rek) return "—";
+    return bank + " " + rek + (an ? " a.n. " + an : "");
   }
 
   function cekKuota() {
     var btn = document.getElementById("btnBuat");
+    if (editId) { btn.disabled = false; return true; }
     if (paketAktif && paketAktif.maksUndangan && undanganSaya.length >= paketAktif.maksUndangan) {
       btn.disabled = true;
       notice.style.display = "block";
@@ -264,7 +310,7 @@
     if (n === 4) {
       isiReview();
       var perluBayar = !paketAktif || !temaBoleh(temaDipilih);
-      document.getElementById("btnBuat").textContent = perluBayar ? "✨ Terbitkan Undangan — Bayar (Demo)" : "✨ Terbitkan Undangan";
+      document.getElementById("btnBuat").textContent = editId ? "💾 Simpan Perubahan" : (perluBayar ? "✨ Terbitkan Undangan — Bayar (Demo)" : "✨ Terbitkan Undangan");
       cekKuota();
       if (!paketAktif) {
         notice.style.display = "block";
@@ -307,7 +353,12 @@
 
   document.getElementById("form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var perluBayar = !paketAktif || !temaBoleh(temaDipilih);
+    if (editId && paketAktif && !temaBoleh(temaDipilih)) {
+      simpanDraf();
+      location.href = "checkout.html?paket=premium&next=" + encodeURIComponent("buat.html?edit=" + editSlug);
+      return;
+    }
+    var perluBayar = !editId && (!paketAktif || !temaBoleh(temaDipilih));
     if (perluBayar) {
       simpanDraf();
       var paketPerlu = temaDipilih === "classic" ? "basic" : "premium";
@@ -317,9 +368,10 @@
     if (!cekKuota()) return;
     var btn = document.getElementById("btnBuat");
     btn.disabled = true;
-    document.getElementById("status").textContent = "Membuat undangan…";
+    document.getElementById("status").textContent = editId ? "Menyimpan perubahan…" : "Membuat undangan…";
     var params = {
-      action: "create", email: s.email,
+      action: editId ? "update" : "create", email: s.email,
+      id: editId || undefined,
       pria: document.getElementById("pria").value.trim(),
       wanita: document.getElementById("wanita").value.trim(),
       tanggal: document.getElementById("tanggal").value,
@@ -328,14 +380,20 @@
       alamat: document.getElementById("alamat").value.trim(),
       cerita: document.getElementById("cerita").value.trim(),
       tema: temaDipilih,
+      bank: document.getElementById("bank").value,
+      rekening: document.getElementById("rekening").value.trim(),
+      atasNama: document.getElementById("atasNama").value.trim(),
+      qrisUrl: document.getElementById("qrisUrl").value.trim(),
     };
     api(params).then(function (d) {
       hapusDraf();
       var url = publicUrl(d.invitation.slug);
       document.getElementById("step-form").style.display = "none";
       document.getElementById("step-done").style.display = "block";
+      if (editId) document.getElementById("doneTitle").textContent = "Undangan diperbarui! ✓";
       document.getElementById("doneText").textContent =
-        "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah tayang dan siap dibagikan.";
+        editId ? "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah diperbarui."
+               : "Undangan " + d.invitation.pria + " & " + d.invitation.wanita + " sudah tayang dan siap dibagikan.";
       var a = document.getElementById("doneLink");
       a.href = url; a.textContent = url;
       document.getElementById("btnLihat").href = url;

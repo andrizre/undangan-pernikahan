@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contoh Undangan — UndanganKu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in">
+  <a class="logo" href="index.html">Undangan<span>Ku</span><span class="demo-tag">DEMO</span></a>
+  <div class="nav-links">
+    <a href="index.html#tema">Tema</a>
+    <a href="index.html#harga">Paket</a>
+    <a href="login.html" class="btn btn-rose" style="padding:8px 16px;">Masuk / Daftar</a>
+  </div>
+</div></nav>
+<main class="container" style="padding-top:40px;padding-bottom:64px;">
+  <h1 style="font-size:30px;margin:0 0 8px;">Contoh undangan yang sudah jadi</h1>
+  <p style="color:#6b7280;margin:0 0 28px;max-width:640px;">Ini undangan sungguhan yang dibuat dengan UndanganKu — klik untuk membuka dan merasakan sendiri sampul amplop, hitung mundur, dan RSVP-nya.</p>
+  <div id="galeri"><p style="color:#6b7280;">Memuat contoh undangan…</p></div>
+  <div class="card" style="text-align:center;margin-top:36px;padding:32px 20px;">
+    <h2 style="margin:0 0 8px;">Suka? Buat undanganmu sendiri.</h2>
+    <p style="color:#6b7280;margin:0 0 18px;">Isi dulu gratis — bayar (demo) hanya saat menerbitkan.</p>
+    <a class="btn btn-rose" href="buat.html" style="font-size:16px;padding:12px 28px;">Buat Undangan Saya →</a>
+  </div>
+</main>
+<footer>UndanganKu — demo SaaS undangan pernikahan</footer>
+<script src="app.js"></script>
+<script>
+(function () {
+  var contoh = [
+    { slug: "sari-wulandari-dan-budi-santoso-x4cr", ket: "Tema Classic Gold — pernikahan pagi di gedung serbaguna." },
+    { slug: "budi-santoso-dan-ayu-lestari-n4up", ket: "Tema Rustic Green — nuansa kebun yang hangat." },
+    { slug: "dedi-kurnia-dan-maya-putri-s7e8", ket: "Tema Rustic Green — resepsi malam di hotel." },
+    { slug: "rian-pratama-dan-larasati-ktuf", ket: "Tema Rustic Green — akad pagi, cerita dua hati." },
+    { slug: "putri-ayu-dan-andi-wijaya-gmpf", ket: "Tema Modern Minimal — bersih dan kekinian." },
+  ];
+  var box = document.getElementById("galeri");
+  Promise.all(contoh.map(function (c) {
+    return api({ action: "invitation", id: c.slug }).then(function (d) { return { v: d.invitation, ket: c.ket }; })
+      .catch(function () { return null; });
+  })).then(function (hasil) {
+    var ada = hasil.filter(Boolean);
+    if (!ada.length) { box.innerHTML = "<p style='color:#6b7280;'>Contoh undangan belum bisa dimuat. Coba lagi nanti.</p>"; return; }
+    box.innerHTML = '<div class="grid3">' + ada.map(function (x) {
+      var v = x.v;
+      var url = publicUrl(v.slug);
+      var orn = v.tema === "rustic" ? "🌿" : (v.tema === "modern" ? "—" : "❦");
+      return '<div class="card" style="padding:0;overflow:hidden;">' +
+        '<div class="mini-inv theme-' + esc(v.tema) + '" style="border-radius:0;min-height:260px;">' +
+        '<div class="mi-eyebrow">The Wedding of</div>' +
+        '<div class="mi-names">' + esc(v.pria) + " &amp; " + esc(v.wanita) + '</div>' +
+        '<div class="mi-date">' + esc(fmtTanggal(v.tanggal)) + '</div>' +
+        '<div class="mi-orn">' + orn + '</div></div>' +
+        '<div style="padding:18px;"><b>' + esc(v.pria) + " &amp; " + esc(v.wanita) + '</b>' +
+        '<p style="color:#6b7280;font-size:14px;margin:6px 0 4px;">' + esc(fmtTanggal(v.tanggal)) + (v.jam ? " · " + esc(v.jam) : "") + " · " + esc(v.tempat) + '</p>' +
+        '<p style="color:#6b7280;font-size:13px;margin:0 0 14px;">' + esc(x.ket) + '</p>' +
+        '<a class="btn btn-rose" href="' + url + '" target="_blank" rel="noopener">Lihat Undangan →</a></div></div>';
+    }).join("") + "</div>";
+  });
+})();
+</script>
+</body>
+</html>

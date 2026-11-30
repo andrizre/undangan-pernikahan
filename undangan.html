@@ -55,6 +55,14 @@
       '<button class="btn btn-rose btn-block" type="submit" id="rsBtn">Kirim RSVP</button>' +
       '<div class="status" id="rsStatus"></div>' +
       "</form></div>" +
+      ((v.bank && v.rekening) ? '<div class="box"><h3 style="margin-top:0;">💝 Amplop Digital</h3>' +
+      '<p style="font-size:14px;color:#6b7280;">Tanda kasih bisa dikirim ke:</p>' +
+      '<div style="font-size:15px;"><b>' + esc(v.bank) + '</b><br><span>' + esc(v.rekening) + '</span>' +
+      (v.atasNama ? '<br><span style="font-size:13px;color:#6b7280;">a.n. ' + esc(v.atasNama) + '</span>' : '') + '</div>' +
+      '<button class="btn btn-ghost" id="btnSalinRek" type="button" style="margin-top:10px;">Salin Nomor Rekening</button>' +
+      (v.qrisUrl ? '<div style="margin-top:14px;"><img src="' + esc(v.qrisUrl) + '" alt="QRIS" style="max-width:220px;width:100%;border-radius:12px;border:1px solid #e5e7eb;"><p style="font-size:13px;color:#6b7280;">Scan QRIS di atas dari aplikasi bank / e-wallet apa pun.</p></div>' : '') +
+      "</div>" : "") +
+      '<div class="box"><h3 style="margin-top:0;">💌 Ucapan &amp; Doa</h3><div id="dindingUcapan"><p style="font-size:14px;color:#6b7280;">Memuat ucapan…</p></div></div>' +
       '<p style="font-size:12px;color:#6b7280;">Dibuat dengan <a href="index.html">UndanganKu</a></p>' +
       "</div></div>";
     function tick() {
@@ -74,6 +82,29 @@
       setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); window.scrollTo(0, 0); }, 650);
     });
     if (tamu) document.getElementById("rsNama").value = tamu;
+    function muatUcapan() {
+      api({ action: "rsvps", id: v.id }).then(function (d) {
+        var box = document.getElementById("dindingUcapan");
+        if (!box) return;
+        var list = (d.rsvps || []).filter(function (x) { return (x.pesan || "").trim(); });
+        if (!list.length) {
+          box.innerHTML = '<p style="font-size:14px;color:#6b7280;">Belum ada ucapan. Jadilah yang pertama mengucapkan doa!</p>';
+          return;
+        }
+        box.innerHTML = list.map(function (x) {
+          return '<div style="text-align:left;border-top:1px solid #f3f4f6;padding:10px 0;"><b>' + esc(x.nama) + '</b> ' +
+            '<span style="font-size:12px;color:' + (x.hadir === "ya" ? "#166534" : "#991b1b") + ';">' + (x.hadir === "ya" ? "✓ Hadir" : "Tidak hadir") + '</span>' +
+            '<div style="font-size:14px;margin-top:2px;">“' + esc(x.pesan) + '”</div>' +
+            '<div style="font-size:12px;color:#9ca3af;">' + esc(x.waktu || "") + '</div></div>';
+        }).join("");
+      }).catch(function () {});
+    }
+    muatUcapan();
+    var btnSalinRek = document.getElementById("btnSalinRek");
+    if (btnSalinRek) btnSalinRek.addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(v.rekening).then(function () { btnSalinRek.textContent = "Disalin ✓"; });
+      else prompt("Salin nomor rekening:", v.rekening);
+    });
     document.getElementById("rsvpForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
       var btn = document.getElementById("rsBtn");
@@ -88,6 +119,7 @@
         document.getElementById("rsStatus").textContent = "Terima kasih! RSVP kamu sudah tercatat. 🙏";
         ev.target.reset();
         btn.disabled = false;
+        muatUcapan();
         api({ action: "invitation", id: slug }).then(function (d2) {
           var el = document.getElementById("rsvpCountText");
           if (el) el.textContent = "Sudah " + (d2.invitation.rsvpCount || 0) + " tamu mengonfirmasi.";
